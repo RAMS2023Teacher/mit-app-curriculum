@@ -61,7 +61,7 @@ Then in AppVenture:
 
 - **My classes → Import from Google Classroom:** choose a course. AppVenture makes the class and adds every
   student as *first name + last initial*. Students open the link and land straight in the class, with no join code.
-- **Class → 🎓 Classroom tab:**
+- **Class → 📅 Assignments tab → Post to Classroom:**
   - **Sync roster** adds students who joined the course later.
   - **Create assignments:** tick lessons (or "Select core lessons"), set points, and create. Each assignment has the
     lesson summary and an **Open in AppVenture** link straight to that lesson, under an **AppVenture** topic. They're
@@ -105,7 +105,7 @@ Until you do, the new page still works, but new features show "This needs the ne
 
 ## Assignments, due dates and tracking
 
-**Class → 🎓 Classroom tab** (works without Google Classroom too):
+**Class → 📅 Assignments tab** (works without Google Classroom too):
 
 - **Plan:** tick lessons to assign them and give each a due date. Drag lessons onto the calendar, or use **Spread**
   to lay out due dates across your class days. Students see "My assignments" on their home page, soonest first.

@@ -62,7 +62,7 @@ export function TeacherClass({ data }: { data: Data }) {
             ['review', '📥 Review'],
             ['companies', '🏢 Companies'],
             ['students', '🧑‍🎓 Students'],
-            ...(dataBackend.classroom ? [['classroom', '🎓 Classroom']] : []),
+            ['classroom', '📅 Assignments'],
             ['settings', '⚙️ Settings'],
           ] as [Tab, string][]
         ).map(([t, label]) => (

@@ -1,6 +1,7 @@
 import type { Approval, ClassRoom, Company, Member, Role, Submission, UserProfile } from '../types'
 import { DEFAULT_SETTINGS, approvalId, isBetter, makeCode, type Backend, type Unsub } from './backend'
 import { getLesson } from '../curriculum'
+import { addDays, nextClassDay, todayYmd } from '../lib/due'
 import { MANIFEST } from '../game/manifest'
 import { applyEvent, arcadeFinish, arcadeStart, buy as buyItem, creditGifts, newPlayer, setAvatar, setGoal } from '../game/rules.js'
 import type { GameOutcome, GameResult, Player } from '../game/types'
@@ -26,7 +27,7 @@ interface DB {
 
 const KEY = 'appventure-demo-db'
 const SESSION_KEY = 'appventure-demo-user'
-const VERSION = 6
+const VERSION = 7
 
 const id = () => Math.random().toString(36).slice(2, 10)
 
@@ -662,7 +663,7 @@ export function createLocalBackend(): DemoBackend {
       async tracking(classId) {
         await tick()
         const c = db.classes[classId]
-        const today = new Date().toISOString().slice(0, 10)
+        const today = todayYmd()
         const students: Record<string, Record<string, { state: 'graded' | 'done' | 'late' | 'missing' | 'assigned'; grade: number | null; link: string }>> = {}
         for (const m of Object.values(db.members[classId] ?? {})) {
           const co = m.companyId ? db.companies[classId][m.companyId] : null
@@ -943,7 +944,8 @@ function seed(): DB {
     c.market = x.markets[0]
     if (x.pitch.product) c.pitch = x.pitch
   }
-  const iso = (d: number) => new Date(now + d * day).toISOString().slice(0, 10)
+  // Due dates always land on a class day.
+  const iso = (d: number) => nextClassDay(addDays(todayYmd(), d))
   db.classes['demo-class'].assignments = {
     'core-hello': { due: iso(-20), at: now - 28 * day },
     'core-events': { due: iso(-14), at: now - 28 * day },
