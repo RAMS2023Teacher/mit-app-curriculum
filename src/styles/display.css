@@ -1,0 +1,657 @@
+/* Display settings ("Aa"). Import AFTER index.css.
+   src/lib/display.ts puts these on <html>:
+     f-standard|lexend|atkinson|plain   t-s|m|l|xl   sp-normal|wide   lt-normal|wide
+     c-high   mo-less   data-theme="light|dark|cream|blue" */
+
+/* ================================================================ fonts */
+html.f-lexend {
+  --body: 'Lexend', 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+}
+html.f-atkinson {
+  --body: 'Atkinson Hyperlegible', 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+}
+html.f-plain {
+  --body: Verdana, Arial, Helvetica, sans-serif;
+  --display: Verdana, Arial, Helvetica, sans-serif;
+}
+/* Big titles keep the game font; everything a student has to *read* uses the chosen font. */
+html.f-lexend :is(.mission-text, .md, .callout, .callout > .t, .alert, .quiz-opt, .flip-front, h3, h4, p, li, td, th, label, button, .btn, .chip),
+html.f-atkinson :is(.mission-text, .md, .callout, .callout > .t, .alert, .quiz-opt, .flip-front, h3, h4, p, li, td, th, label, button, .btn, .chip) {
+  font-family: var(--body);
+}
+html:is(.f-lexend, .f-atkinson, .f-plain) :is(h3, h4, button, .btn, .callout > .t, .flip-front) {
+  font-weight: 800;
+  letter-spacing: 0;
+}
+html.f-plain :is(h1, h2, .sky-title, .topbar .brand) {
+  font-weight: 700;
+}
+
+/* ================================================================ text size */
+html.t-s {
+  font-size: 15px;
+}
+html.t-m {
+  font-size: 16px;
+}
+html.t-l {
+  font-size: 18px;
+}
+html.t-xl {
+  font-size: 20px;
+}
+/* index.css sets the body to 16px; follow the root so everything grows together. */
+html:is(.t-s, .t-m, .t-l, .t-xl) body {
+  font-size: 1rem;
+}
+/* Keep the layout inside the screen with big text. */
+html:is(.t-l, .t-xl) body {
+  overflow-wrap: break-word;
+}
+html:is(.t-l, .t-xl) .topbar {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+html:is(.t-l, .t-xl) :is(button, .btn):not(.stage) {
+  white-space: normal;
+}
+html:is(.t-l, .t-xl) .chip {
+  white-space: normal;
+}
+html.t-xl .lesson-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+html.t-xl .grid.cols-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html.t-xl :is(h1, h2, h3) {
+  text-wrap: wrap;
+}
+@media (max-width: 720px) {
+  html.t-xl .page {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  html.t-xl .card {
+    padding: 14px;
+  }
+  html.t-xl h1 {
+    font-size: 1.8rem;
+  }
+}
+
+/* ================================================================ spacing */
+html.sp-wide body,
+html.sp-wide :is(p, li, td, label, .mission-text, .md, .callout, .alert, .quiz-opt, .screen-goal-text, .screen-q-text, .flip-back, .dp-sample) {
+  line-height: 1.85;
+}
+html.sp-wide :is(p, .md li) {
+  margin-bottom: 1.1em;
+}
+html.lt-wide body,
+html.lt-wide :is(button, .btn, input, textarea, select, h1, h2, h3, h4):not(.code-input) {
+  letter-spacing: 0.05em;
+  word-spacing: 0.12em;
+}
+
+/* ================================================================ themes */
+/* ---- dark: night sky ---- */
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --sky-top: #0a0f2c;
+  --sky-mid: #131a47;
+  --sky-low: #10163a;
+  --panel: #1c2452;
+  --panel-2: #262f68;
+  --ink: #eef1ff;
+  --ink-2: #ccd4f7;
+  --ink-3: #a3aede;
+  --outline: #050820;
+  --line: #44519a;
+  --brand-soft: #1f2f6e;
+  --good: #6fe394;
+  --good-soft: #143f29;
+  --warn: #ffcf66;
+  --warn-soft: #46370d;
+  --bad-soft: #521c26;
+  --shadow: 0 5px 0 var(--outline), 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+html[data-theme='dark'] body {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.28) 1.5px, transparent 2px),
+    linear-gradient(180deg, var(--sky-top) 0, var(--sky-mid) 280px, var(--sky-low) 640px);
+}
+/* --brand and --bad stay as they are (white text sits on them); as text colours they need to be lighter. */
+html[data-theme='dark'] a:not(.btn, .card, .brand, .xp-chip),
+html[data-theme='dark'] details.more > summary,
+html[data-theme='dark'] .chip.brand {
+  color: #a9c2ff;
+}
+html[data-theme='dark'] .topbar a:not(.btn, .xp-chip) {
+  color: #c9d3ff;
+}
+html[data-theme='dark'] :is(.error, .chip.bad, .togo.red) {
+  color: #ff9aa6;
+}
+html[data-theme='dark'] .chip {
+  border-color: var(--line);
+}
+html[data-theme='dark'] :is(input, textarea, select) {
+  background: #121941;
+  color: var(--ink);
+}
+html[data-theme='dark'] ::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+/* Light boxes that are hard-coded in index.css */
+html[data-theme='dark'] .blocks {
+  background: #131939;
+}
+html[data-theme='dark'] .callout.new {
+  background: #2f2463;
+}
+html[data-theme='dark'] .callout.map {
+  background: #1d2550;
+}
+html[data-theme='dark'] .flip-front {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+}
+html[data-theme='dark'] :is(.flip-back, .badge-tile.got, .spotlight-card, .help-box.waiting, .screen-goal, .day-banner) {
+  background: linear-gradient(180deg, #46370d, #3a2d0a);
+  color: var(--ink);
+}
+html[data-theme='dark'] .part.on {
+  --b: #55430f;
+  --b2: #46370d;
+}
+html[data-theme='dark'] .quiz-opt.right {
+  --b: #17472d;
+  --b2: #143f29;
+}
+html[data-theme='dark'] .quiz-opt.wrong {
+  --b: #5a1f2a;
+  --b2: #521c26;
+}
+html[data-theme='dark'] .step-dots button.done {
+  --b: #1f7a3c;
+  --b2: #17602f;
+}
+/* Gold things stay gold, so their text stays dark. */
+html[data-theme='dark'] :is(button.gold, .btn.gold, .step-dots button.on, .pick.on, .toolbar button[aria-pressed='true']) {
+  --fg: #1b2350;
+}
+html[data-theme='dark'] :is(.xp-chip, .spend-chip, .brand-mark, .stage.on .dot, .stage.done .dot) {
+  color: #1b2350;
+}
+html[data-theme='dark'] .stage .dot {
+  background: var(--panel-2);
+}
+html[data-theme='dark'] .stage.on .dot {
+  background: linear-gradient(180deg, #ffe066, var(--gold));
+}
+html[data-theme='dark'] .stage.done .dot {
+  background: linear-gradient(180deg, #5fe07f, var(--go));
+}
+html[data-theme='dark'] .tree-wrap {
+  background: radial-gradient(circle at 50% 0%, rgba(90, 110, 220, 0.35), transparent 70%), linear-gradient(180deg, #1a2150, #141a40);
+}
+html[data-theme='dark'] :is(.tree-label, .tree-sub) {
+  stroke: #141a40;
+}
+html[data-theme='dark'] .tree-legend span {
+  background: rgba(28, 36, 82, 0.85);
+}
+html[data-theme='dark'] .nudge-bubble {
+  background: #2a3a8c;
+}
+html[data-theme='dark'] .xp-num {
+  color: #ffc24d;
+}
+html[data-theme='dark'] .help-row-item {
+  border-bottom-color: #8a3a46;
+}
+html[data-theme='dark'] .race-track {
+  background: var(--panel-2);
+}
+
+/* ---- cream: warm paper, soft contrast (often easier with dyslexia) ---- */
+html[data-theme='cream'] {
+  --sky-top: #f1e2bf;
+  --sky-mid: #f6ecd3;
+  --sky-low: #faf3e0;
+  --panel: #fdf7e6;
+  --panel-2: #f5ead0;
+  --ink: #2b2416;
+  --ink-2: #4a4029;
+  --ink-3: #6a5f43;
+  --outline: #3b301c;
+  --line: #d9caa3;
+  --brand-soft: #e7e6f5;
+  --shadow: 0 5px 0 var(--outline), 0 10px 24px rgba(59, 48, 28, 0.16);
+}
+html[data-theme='cream'] :is(input, textarea, select) {
+  background: #fffcf3;
+}
+html[data-theme='cream'] :is(.blocks, .callout.map, .stage .dot) {
+  background: #fbf3dc;
+}
+html[data-theme='cream'] .stage.on .dot {
+  background: linear-gradient(180deg, #ffe066, var(--gold));
+}
+html[data-theme='cream'] .stage.done .dot {
+  background: linear-gradient(180deg, #5fe07f, var(--go));
+}
+html[data-theme='cream'] .flip-front {
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+}
+html[data-theme='cream'] .tree-wrap {
+  background: linear-gradient(180deg, #fdf7e6, #f5ead0);
+}
+html[data-theme='cream'] :is(.tree-label, .tree-sub) {
+  stroke: #fdf7e6;
+}
+
+/* ---- blue: soft pale blue tint, no bright white ---- */
+html[data-theme='blue'] {
+  --sky-top: #c9dff5;
+  --sky-mid: #d7e8f8;
+  --sky-low: #e2eefa;
+  --panel: #edf5fd;
+  --panel-2: #dce9f7;
+  --line: #b7cce6;
+  --shadow: 0 5px 0 var(--outline), 0 10px 24px rgba(27, 35, 80, 0.14);
+}
+html[data-theme='blue'] :is(input, textarea, select) {
+  background: #f6faff;
+}
+html[data-theme='blue'] :is(.blocks, .callout.map, .stage .dot) {
+  background: #f1f7fd;
+}
+html[data-theme='blue'] .stage.on .dot {
+  background: linear-gradient(180deg, #ffe066, var(--gold));
+}
+html[data-theme='blue'] .stage.done .dot {
+  background: linear-gradient(180deg, #5fe07f, var(--go));
+}
+html[data-theme='blue'] .flip-front {
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+}
+
+/* ================================================================ stronger contrast */
+html.c-high {
+  --sky-top: #fff;
+  --sky-mid: #fff;
+  --sky-low: #fff;
+  --panel: #fff;
+  --panel-2: #fff;
+  --ink: #000;
+  --ink-2: #000;
+  --ink-3: #2a2a2a;
+  --outline: #000;
+  --line: #000;
+  --brand: #0037c4;
+  --brand-edge: #001f73;
+  --brand-soft: #fff;
+  --go: #0a6b2c;
+  --go-edge: #053d18;
+  --good: #00591f;
+  --good-soft: #fff;
+  --warn: #6b3d00;
+  --warn-soft: #fff;
+  --bad: #b00020;
+  --bad-edge: #6e0014;
+  --bad-soft: #fff;
+  --shadow: 0 5px 0 var(--outline);
+}
+html.c-high[data-theme='dark'] {
+  --sky-top: #000;
+  --sky-mid: #000;
+  --sky-low: #000;
+  --panel: #000;
+  --panel-2: #000;
+  --ink: #fff;
+  --ink-2: #fff;
+  --ink-3: #e2e2e2;
+  --outline: #fff;
+  --line: #fff;
+  --brand-soft: #000;
+  --good: #8dffb0;
+  --good-soft: #000;
+  --warn: #ffdc7a;
+  --warn-soft: #000;
+  --bad-soft: #000;
+  --shadow: 0 0 0 transparent;
+  --chunk: 0 0 0 transparent;
+}
+html.c-high body {
+  background-image: none;
+  background-color: var(--panel);
+  font-weight: 700;
+}
+/* No gradients behind text, 3px solid edges */
+html.c-high :is(button, .btn):not(.ghost, .stage, .flip, .swatch) {
+  background: var(--b2);
+  text-shadow: none;
+}
+html.c-high :is(.btn-primary, button.primary, .tabs button.active) {
+  --b2: var(--brand);
+}
+html.c-high :is(button.go, .btn.go, button.good) {
+  --b2: var(--go);
+}
+html.c-high :is(button.danger, .help-alert) {
+  --b2: var(--bad);
+}
+html.c-high :is(.card, .card.soft, .chip, input, textarea, select, .callout, .alert, .blocks, .badge-tile, .dropzone, .ask-box, code) {
+  border: 3px solid var(--outline);
+}
+html.c-high code {
+  border-width: 2px;
+}
+html.c-high :is(.card.soft, .blocks, .callout, .callout.new, .callout.map, .alert, .chip, .dropzone, .tree-legend span, input, textarea, select),
+html.c-high :is(.flip-front, .flip-back, .badge-tile.got, .spotlight-card, .help-box.waiting, .screen-goal, .day-banner, .tree-wrap, .stage .dot) {
+  background: var(--panel);
+  color: var(--ink);
+}
+html.c-high :is(.part.on, .quiz-opt.right, .quiz-opt.wrong, .step-dots button.done) {
+  --b: var(--panel);
+  --b2: var(--panel);
+  --fg: var(--ink);
+}
+html.c-high :is(.part.on, .quiz-opt.right, .quiz-opt.wrong, .stage.on .dot, .badge-tile.got) {
+  border-width: 5px;
+}
+html.c-high :is(.chip, .chip.good, .chip.warn, .chip.bad, .chip.brand, .muted, .part-rule, .spotlight-kicker) {
+  color: var(--ink);
+  border-color: var(--outline);
+}
+html.c-high .lesson-hero .chip {
+  background: #000;
+  color: #fff;
+  border-color: #fff;
+}
+html.c-high :is(.tree-label, .tree-sub) {
+  stroke: var(--panel);
+}
+html.c-high .sky-title {
+  color: var(--ink);
+  text-shadow: none;
+}
+html.c-high a:not(.btn, .card, .xp-chip) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+html.c-high a:not(.btn, .card, .xp-chip, .brand),
+html.c-high details.more > summary {
+  color: var(--brand);
+}
+html.c-high[data-theme='dark'] a:not(.btn, .card, .xp-chip, .brand),
+html.c-high[data-theme='dark'] details.more > summary {
+  color: #c4d6ff;
+}
+html.c-high :is(.topbar, .screen-top, .demo-bar, .nudge-bubble) {
+  background: #000;
+  border-color: #fff;
+}
+html.c-high .topbar :is(.nav a, .userchip, .userchip button.ghost, .idle-count),
+html.c-high .topbar a:not(.btn, .xp-chip) {
+  color: #fff;
+}
+html.c-high .nav a.active {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}
+html.c-high :focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 3px;
+}
+html.c-high .topbar :focus-visible {
+  outline-color: #fff;
+}
+html.c-high :is(input, textarea, select):focus {
+  outline: 4px solid var(--ink);
+  outline-offset: 2px;
+}
+html.c-high button:disabled {
+  opacity: 0.7;
+}
+
+/* ================================================================ less movement */
+html.mo-less *,
+html.mo-less *::before,
+html.mo-less *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html.mo-less .confetti {
+  display: none !important;
+}
+
+/* ================================================================ the panel */
+.topbar .dp-open {
+  color: #fff;
+}
+.dp-open {
+  font-size: 1.05rem;
+  padding: 2px 8px;
+}
+dialog.dp-dialog {
+  padding: 0;
+  border: 3px solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  width: min(580px, calc(100vw - 16px));
+  max-width: none;
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
+  font-family: var(--body);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: left;
+  text-shadow: none;
+}
+dialog.dp-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.dp-dialog::backdrop {
+  background: rgba(14, 20, 64, 0.6);
+}
+.dp-head,
+.dp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  flex: none;
+}
+.dp-head {
+  border-bottom: 3px solid var(--line);
+}
+.dp-head h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.dp-foot {
+  border-top: 3px solid var(--line);
+}
+.dp-body {
+  padding: 14px 16px 4px;
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.dp-group {
+  border: 0;
+  padding: 0;
+  margin: 0 0 16px;
+  min-width: 0;
+}
+.dp-legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 900;
+  font-size: 1rem;
+}
+.dp-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dp-choice {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+.dp-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dp-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 3px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.dp-choice:hover .dp-pill {
+  border-color: var(--ink-3);
+}
+.dp-choice input:checked + .dp-pill {
+  background: var(--brand);
+  border-color: var(--outline);
+  color: #fff;
+}
+.dp-choice input:checked + .dp-pill::before {
+  content: '✓';
+  font-weight: 900;
+}
+.dp-choice input:focus-visible + .dp-pill {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+html.c-high .dp-pill {
+  border-color: var(--outline);
+}
+html.c-high .dp-choice input:checked + .dp-pill {
+  background: var(--ink);
+  color: var(--panel);
+}
+html.c-high .dp-choice input:focus-visible + .dp-pill {
+  outline: 4px solid var(--ink);
+  outline-offset: 3px;
+}
+.dp-font-standard {
+  font-family: 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+}
+.dp-font-lexend {
+  font-family: 'Lexend', 'Nunito', sans-serif;
+}
+.dp-font-atkinson {
+  font-family: 'Atkinson Hyperlegible', 'Nunito', sans-serif;
+}
+.dp-font-plain {
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+}
+.dp-a {
+  font-weight: 900;
+  line-height: 1;
+}
+.dp-swatch {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid #1b2350;
+  box-shadow: 0 0 0 2px #fff;
+}
+.dp-swatch.auto {
+  background: linear-gradient(90deg, #ffffff 50%, #1c2452 50%);
+}
+.dp-swatch.light {
+  background: linear-gradient(180deg, #6cc0ff 50%, #ffffff 50%);
+}
+.dp-swatch.dark {
+  background: #1c2452;
+}
+.dp-swatch.cream {
+  background: #f6e7bd;
+}
+.dp-swatch.blue {
+  background: #c9dff5;
+}
+.dp-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.dp-check input {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 6px;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.dp-checks {
+  margin: 0 0 14px;
+}
+.dp-note {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.dp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.dp-sample {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 3px dashed var(--line);
+  border-radius: 14px;
+  background: var(--panel-2);
+}
+.dp-sample .dp-sample-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  margin-bottom: 2px;
+}
+dialog.dp-dialog .dp-sample p {
+  margin: 0;
+}

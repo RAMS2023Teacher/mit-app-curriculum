@@ -14,10 +14,13 @@ export const MINI_LESSONS: Lesson[] = [
     concepts: ['Global variables', 'If / else if / else', 'Comparing text', 'Notifier'],
     periods: 3,
     xp: { quiz: 40, build: 120, bonus: 40 },
+    mission: 'Build a three-question quiz game that keeps score.',
+    bigQuestion: 'How does an app remember the score while you play?',
+    talk: 'Think of a quiz game you have played. What does the game have to remember from the first question to the last? List as many things as you can with your partner.',
     project: {
       name: 'Quiz Show',
       description:
-        'A three-question trivia game. Players pick an answer, get instant feedback, tap Next, and see their final score at the end.',
+        'A three-question trivia game. Players pick an answer, see if it is right, tap Next, and see their final score at the end.',
     },
     objectives: [
       'Use global variables (score, questionNumber, correct) to track the state of a game',
@@ -26,20 +29,20 @@ export const MINI_LESSONS: Lesson[] = [
       'Show pop-up feedback with a Notifier and hide or show buttons with Visible',
     ],
     intro:
-      'For a game company, the big question is: **is it fun to play?** Your first product is a quiz show. Behind the scenes, the app must *remember* three things the whole time: which question the player is on, the right answer to that question, and how many they got right. That memory lives in **global variables**, and **if** blocks decide what happens next.',
+      'For a game company, the first question is: **is it fun to play?** Your first product is a quiz show. The app must *remember* three things: the question number, the right answer, and the score. **Global variables** hold that memory. **if** blocks decide what happens next.',
     vocab: [
-      { term: 'Global variable', def: 'A named value that every block on the screen can read and change, like score.' },
-      { term: 'State', def: 'Everything the app is remembering right now (current question, score, and so on).' },
-      { term: 'Condition', def: 'A true-or-false question, like "is this answer the correct one?"' },
-      { term: 'Notifier', def: 'A component that shows pop-up messages.' },
+      { term: 'Global variable', icon: '🧠', def: 'A named value that every block on the screen can read and change.' },
+      { term: 'State', icon: '📋', def: 'Everything the app remembers right now, like the question number and the score.' },
+      { term: 'Condition', icon: '❓', def: 'A true-or-false question, like "is this answer the correct one?"' },
+      { term: 'Notifier', icon: '💬', def: 'A component that shows pop-up messages.' },
     ],
     steps: [
       {
         title: 'Design the game screen (your topic!)',
         editor: 'designer',
+        short: 'Pick a quiz topic, then add a question label, three answer buttons, a hidden Next button, a score label and a Notifier.',
         body:
-          '**Your choice:** pick a quiz topic (sports, animals, music, your school...).\n\nStart a project called `QuizShow`. Add:\n\n- A **Label** `QuestionLabel` (FontSize 20 or more)\n- Three **Buttons**: `AnswerA`, `AnswerB`, `AnswerC`\n- A **Button** `NextButton` (Text `Next ▶`). Uncheck its **Visible** box so it starts hidden.\n- A **Label** `ScoreLabel` (Text `Score: 0`)\n- A **Notifier** (User Interface drawer)',
-        simple: 'Pick a quiz topic. Add a question label, three answer buttons, a hidden Next button, a score label, and a Notifier.',
+          '**Your choice:** your topic can be sports, animals, music or your school.\n\nStart a project called `QuizShow`. Add:\n\n- A **Label** `QuestionLabel` (FontSize 20 or more)\n- Three **Buttons**: `AnswerA`, `AnswerB`, `AnswerC`\n- A **Button** `NextButton` (Text `Next ▶`). Uncheck **Visible** so it starts hidden.\n- A **Label** `ScoreLabel` (Text `Score: 0`)\n- A **Notifier** (User Interface drawer)',
         check: 'Test now: the phone shows the question label and three buttons. The Next button is hidden.',
         stuck: ['You can see hidden parts in the Designer if you check "Display hidden components in Viewer".'],
         newBlocks: [
@@ -50,17 +53,17 @@ export const MINI_LESSONS: Lesson[] = [
       {
         title: 'Create the game\'s memory (fill the blank)',
         editor: 'blocks',
+        short: 'Make three variables: `score` starts at 0, `questionNumber` starts at 1, and `correct` starts as empty text.',
         body:
-          'Make three `initialize global` blocks: `score` starts at `0`, `questionNumber` starts at `1`, and `correct` will hold the right answer for the current question. **Fill the blank** for `correct` with an empty text block (Text drawer). The question blocks will fill it in.',
-        simple: 'Make three variables: score (0), questionNumber (1), and correct (empty text).',
+          'Use three `initialize global` blocks. A global variable keeps its value for the whole game, so every button can read it.\n\n`correct` will hold the right answer for the current question. **Fill the blank** with an empty text block from the Text drawer. The question blocks will fill it in later.',
         blocks: ['initialize global score to: 0', 'initialize global questionNumber to: 1', 'initialize global correct to: ___'],
       },
       {
         title: 'Show question 1',
         editor: 'blocks',
+        short: 'Show question 1 when the app opens, then write your own questions 2 and 3 in the blanks.',
         body:
-          'Put an **if** block in `when Screen1.Initialize`. Use the blue gear to add two **else if** parts. For each question number, set the question text, the three answer texts, **and** the `correct` variable.\n\nQuestion 1 is shown. **Write your own questions 2 and 3** in the blanks.',
-        simple: 'When the app opens, show question 1. For each question, set the question, the three answers, and the right answer.',
+          'Put an **if** block in `when Screen1.Initialize`. Use the blue gear to add two **else if** parts.\n\nFor each question number, set the question text, the three answer texts **and** the `correct` variable. Question 1 is done for you.',
         blocks: [
           'when Screen1.Initialize do',
           '  if get global questionNumber = 1',
@@ -81,9 +84,9 @@ export const MINI_LESSONS: Lesson[] = [
         title: 'Check the answer',
         editor: 'blocks',
         day: 2,
+        short: 'Build `when AnswerA.Click` so a right answer adds 1 to the score, then show the Next button.',
         body:
-          'This goes in `when AnswerA.Click`. Compare the button\'s own text to `correct`. If they match, add 1 to `score`. Either way, show a message, update the score, turn off the answer buttons (so nobody taps twice), and show **Next**.',
-        simple: 'When an answer is tapped, check if its text equals the right answer. Add a point if it does. Then show the Next button.',
+          'The **if** compares the button\'s own text to `correct`. A match adds 1 to `score` and shows "Correct!". The **else** shows the right answer.\n\nAfter the if, three things happen every time: the score label updates, the answer buttons turn off and **Next** appears. Turning the buttons off stops players from tapping twice.',
         blocks: [
           'when AnswerA.Click do',
           '  if AnswerA.Text = get global correct',
@@ -103,18 +106,18 @@ export const MINI_LESSONS: Lesson[] = [
       {
         title: 'Answers B and C (words only)',
         editor: 'blocks',
+        short: 'Build the same blocks for `AnswerB` and `AnswerC`, and change which button\'s text the if checks.',
         body:
-          'Build `when AnswerB.Click` and `when AnswerC.Click` yourself. They are the same as AnswerA, but the **if** compares *that* button\'s text. Tip: right-click → **Duplicate**, then change the button name in the event and in the if test. (The Enabled and Visible lines stay the same.)',
-        simple: 'Make the same blocks for AnswerB and AnswerC. Change which button\'s text is checked.',
+          'There are no blocks to copy this time. Right-click your AnswerA handler and choose **Duplicate**. Then change the button name in two places: the event and the **if** test.\n\nThe Enabled and Visible lines stay the same.',
         check: 'Test now: on question 1, tap a wrong answer. You see "Nope! It was Mercury" and the score does not change.',
         stuck: ['Red "duplicate event handler" error? The copy still says AnswerA in the event. Change the dropdown.'],
       },
       {
         title: 'Move to the next question',
         editor: 'blocks',
+        short: 'Build `when NextButton.Click` so it adds 1 to `questionNumber`, then shows the next question or "Game over".',
         body:
-          'This goes in `when NextButton.Click`. Add 1 to `questionNumber`, hide Next, and turn the answers back on. Then: if `questionNumber > 3`, the game is over, so show the final score and hide the three answer buttons. **Else**, show the new question: copy the whole **if** block from Screen1.Initialize (right-click → **Duplicate**) and drop it into the else.',
-        simple: 'Next adds 1 to the question number. After question 3, show "Game over". Otherwise, show the next question.',
+          'First add 1 to `questionNumber`, hide Next and turn the answers back on.\n\nThen test: if `questionNumber > 3`, the game is over. Show the final score and hide the three answer buttons.\n\n**Else**, show the new question. Right-click the whole **if** block in `Screen1.Initialize`, choose **Duplicate**, and drop the copy into the else.',
         blocks: [
           'when NextButton.Click do',
           '  set global questionNumber to: (get global questionNumber) + 1',
@@ -136,9 +139,9 @@ export const MINI_LESSONS: Lesson[] = [
         title: 'Playtest, remix, submit',
         editor: 'phone',
         day: 3,
+        short: 'Let someone from another company play your quiz, then do the Remix and submit.',
         body:
-          'Have someone from another company play *without* seeing the answers. Does the score count correctly? Does the game end after question 3? Then do the **Remix**, export the `.aia`, and submit it.',
-        simple: 'Let someone else play. Check the score and the ending. Do the Remix and submit.',
+          'Your tester must play *without* seeing the answers. Watch and check two things:\n\n- Does the score count correctly?\n- Does the game end after question 3?\n\nFix what you find. Then do the **Remix**, export the `.aia` and submit it.',
         frames: ['Our tester said ___.', 'We changed ___ because ___.'],
       },
     ],
@@ -153,7 +156,7 @@ export const MINI_LESSONS: Lesson[] = [
     challenge: {
       title: 'Bonus: Play again',
       body:
-        'Add a **Play Again** button that only appears when the game is over. It resets `score` to 0 and `questionNumber` to 1, shows the answer buttons again, and shows question 1. Extra bonus: show a different message for a perfect score.',
+        'Add a **Play Again** button that only appears when the game is over. It resets `score` to 0 and `questionNumber` to 1, shows the answer buttons again, and shows question 1. For more: show a different message for a perfect score.',
     },
     quiz: [
       {
@@ -165,7 +168,7 @@ export const MINI_LESSONS: Lesson[] = [
           'Global variables appear on the screen automatically',
         ],
         answer: 1,
-        explain: 'Every answer button and the Next button need to read and change them. A global variable is the app\'s shared memory.',
+        explain: 'Every answer button and the Next button read and change them. A global variable is memory that all events share.',
       },
       {
         q: 'score is 1, questionNumber is 2, and correct is "Paris". AnswerC\'s text is "Paris". The player taps AnswerC. What does ScoreLabel show?',
@@ -177,7 +180,7 @@ export const MINI_LESSONS: Lesson[] = [
         q: 'An if block has an "else" part. When does the else part run?',
         options: ['Always', 'Only when the test is true', 'Only when the test is false', 'Never, it is optional'],
         answer: 2,
-        explain: 'else is the "otherwise" path: it runs only when the if test is false.',
+        explain: 'else is the "otherwise" path. It runs only when the if test is false.',
       },
       {
         q: 'The game never ends after question 3. Which bug is MOST likely?',
@@ -190,6 +193,10 @@ export const MINI_LESSONS: Lesson[] = [
         answer: 1,
         explain: 'If questionNumber never changes, "questionNumber > 3" can never become true.',
       },
+    ],
+    reflect: [
+      { q: 'Which variable was hardest to keep correct in your quiz, and why?', frame: 'The variable ___ was hardest because …' },
+      { q: 'What is one thing that gets remembered in an app you use every day?', frame: 'The app ___ remembers … so that …' },
     ],
     checks: [
       { kind: 'block', type: 'global_declaration', min: 3, label: 'Has at least 3 global variables' },
@@ -213,10 +220,13 @@ export const MINI_LESSONS: Lesson[] = [
     concepts: ['Media files', 'Sound vs. Player', 'Boolean variables', 'If / else'],
     periods: 3,
     xp: { quiz: 40, build: 120, bonus: 40 },
+    mission: 'Build a soundboard with picture buttons, a mute switch and music.',
+    bigQuestion: 'How can one button do different things at different times?',
+    talk: 'Your phone has a silent mode. What changes when it is on, and what stays the same? Tell your partner how the phone might remember which mode it is in.',
     project: {
       name: 'Soundboard',
       description:
-        'A grid of picture buttons that each play a sound clip, plus a Mute switch and a music button for background music.',
+        'A grid of picture buttons that each play a sound clip, plus a Mute switch and a button for background music.',
     },
     objectives: [
       'Upload image and sound files as media',
@@ -225,29 +235,29 @@ export const MINI_LESSONS: Lesson[] = [
       'Use if / else to change what a button does based on that mode',
     ],
     intro:
-      'Media companies make apps that look and sound great. A **soundboard** is a grid of buttons that each play a clip, like a drum kit or animal noises. To make it feel like a real product, you will add a **mute mode** that the app remembers with a **boolean** (true/false) variable.',
+      'Media companies make apps that look and sound great. A **soundboard** is a grid of buttons that each play a clip, like a drum kit or animal noises. You will also add a **mute mode**. The app remembers it with a **boolean** variable, which is true or false.',
     vocab: [
-      { term: 'Media file', def: 'A file (picture, sound, video) uploaded into your project.' },
-      { term: 'Sound', def: 'Component for short sound effects. Plays right away, good for taps.' },
-      { term: 'Player', def: 'Component for longer audio like music. Can stop and loop.' },
-      { term: 'Boolean', def: 'A value that is either true or false.' },
+      { term: 'Media file', icon: '🖼️', def: 'A file (picture, sound, video) uploaded into your project.' },
+      { term: 'Sound', icon: '🔔', def: 'Component for short sound effects. Plays right away, good for taps.' },
+      { term: 'Player', icon: '🎵', def: 'Component for longer audio like music. Can stop and loop.' },
+      { term: 'Boolean', icon: '🔘', def: 'A value that is either true or false.' },
     ],
     steps: [
       {
         title: 'Collect and upload media (your theme!)',
         editor: 'designer',
+        short: 'Pick a theme, find 4 short sounds and 4 matching pictures, and upload them in the Media panel.',
         body:
-          '**Your choice:** pick a theme (drums, animals, game sounds, your own voice...).\n\nStart a project called `Soundboard`. Find 4 short sound clips (`.mp3` or `.wav`) and 4 matching pictures. Use free, school-safe sources your teacher approves, or record your own.\n\nUnder **Media** (bottom of the Components panel), click **Upload File** for each one. Keep each file under 1 MB.',
-        simple: 'Pick a theme. Find 4 short sounds and 4 pictures. Upload them in the Media panel.',
+          '**Your choice:** your theme can be drums, animals, game sounds or your own voice.\n\nStart a project called `Soundboard`. Use `.mp3` or `.wav` clips from free, school-safe sources your teacher approves. You can also record your own.\n\n**Media** is at the bottom of the Components panel. Click **Upload File** for each file. Keep each file under 1 MB.',
         stuck: ['Big files load slowly or not at all. Use short clips (a few seconds) and small pictures.'],
         newBlocks: [{ name: 'Upload File', where: 'Media panel, under Components', what: 'Adds a picture or sound file to your project.' }],
       },
       {
         title: 'Build the button grid',
         editor: 'designer',
+        short: 'Make a 2 by 2 grid of picture buttons, then add a Sound, a Player, a Mute button and a Music button.',
         body:
           '1. Add a **TableArrangement** (Layout drawer) with 2 columns and 2 rows.\n2. Drop a **Button** into each box. Set each button\'s **Image** to one of your pictures and clear its **Text**.\n3. Add one **Sound** (Media drawer) for effects and one **Player** for music.\n4. Add a Button `MuteButton` (Text `Mute: OFF`) and a Button `MusicButton` (Text `Play music`).',
-        simple: 'Make a 2 by 2 grid of picture buttons. Add a Sound, a Player, a Mute button, and a Music button.',
         check: 'Test now: your phone shows four picture buttons in a grid.',
         newBlocks: [
           { name: 'TableArrangement', where: 'Palette → Layout', what: 'A grid with rows and columns.' },
@@ -258,9 +268,9 @@ export const MINI_LESSONS: Lesson[] = [
       {
         title: 'Play a clip on tap',
         editor: 'blocks',
+        short: 'Set the Sound source to one file and play it when the first picture button is tapped.',
         body:
-          'One Sound component can play many clips: change its **Source** before calling **Play**. The file name must match the uploaded file exactly, including `.mp3`.',
-        simple: 'When a picture button is tapped, set the Sound source to one file, then play it.',
+          'One Sound component can play many clips. Change its **Source** first, then call **Play**.\n\nThe file name must match the uploaded file exactly, including `.mp3`.',
         blocks: ['when Button1.Click do', '  set Sound1.Source to: "drum.mp3"', '  call Sound1.Play'],
         check: 'Test now: tap the first picture. Its sound plays.',
         stuck: [
@@ -271,17 +281,18 @@ export const MINI_LESSONS: Lesson[] = [
       {
         title: 'The other three buttons (words only)',
         editor: 'blocks',
-        body: 'Build the Click handlers for your other three picture buttons yourself. Each one uses its own sound file.',
-        simple: 'Make the same blocks for your other three buttons, each with its own sound file.',
+        short: 'Build the Click handlers for your other three picture buttons, each with its own sound file.',
+        body:
+          'There are no blocks to copy this time. Each handler has the same two blocks as `Button1.Click`: set the Source, then call Play.\n\nOnly the button name and the file name change.',
         check: 'Test now: all four buttons play different sounds.',
       },
       {
-        title: 'Add mute mode with a boolean (fill the blank)',
+        title: 'Add mute mode (fill the blank)',
         editor: 'blocks',
         day: 2,
+        short: 'Make a variable `muted` that starts false, then make the Mute button flip it and change its own text.',
         body:
-          'Make a global variable `muted` set to `false` (Logic drawer). When MuteButton is clicked, flip it: true becomes false, false becomes true. **Fill the blank** with **not** (Logic drawer) holding `get global muted`. Then update the button text.',
-        simple: 'Make a variable muted that starts false. The Mute button flips it, then changes its own text.',
+          'Make a global variable `muted` and set it to `false` from the Logic drawer.\n\nWhen `MuteButton` is clicked, flip the value: true becomes false, and false becomes true. **Fill the blank** with a **not** block holding `get global muted`.\n\nThen the **if** updates the button text to match.',
         blocks: [
           'initialize global muted to: false',
           'when MuteButton.Click do',
@@ -300,18 +311,18 @@ export const MINI_LESSONS: Lesson[] = [
       {
         title: 'Respect the mute setting (fill the blank)',
         editor: 'blocks',
+        short: 'Put the two sound blocks inside an if, so each picture button plays only when the app is not muted.',
         body:
-          'Go back to each sound button and put the two blocks inside an **if**. **Fill the blank** so the sound only plays when the app is *not* muted. The big idea: **the same event can do different things depending on what the app remembers.**',
-        simple: 'Each picture button should only play when the app is not muted.',
+          'Do this for every sound button. **Fill the blank** with a test that is true when the app is *not* muted.\n\nThis is the main idea of the lesson: **the same event can do different things, depending on what the app remembers.**',
         blocks: ['when Button1.Click do', '  if ___', '    set Sound1.Source to: "drum.mp3"', '    call Sound1.Play'],
         check: 'Test now: turn Mute ON. Tapping a picture plays nothing. Turn it OFF and it plays again.',
       },
       {
         title: 'Background music with Player',
         editor: 'blocks',
+        short: 'Make the Music button start the music, or stop it if it is already playing.',
         body:
-          'In the Designer, set **Player1.Source** to a music file and check **Loop**. In Blocks, make MusicButton start the music, or stop it if it is already playing. **Player1.IsPlaying** is true while music plays.',
-        simple: 'The Music button starts the music, or stops it if it is already playing.',
+          'In the Designer, set **Player1.Source** to a music file and check **Loop**.\n\nIn Blocks, the **if** asks one question: is music playing now? **Player1.IsPlaying** is true while music plays. If it is true, stop the music. Else, start it. Change the button text each time.',
         blocks: [
           'when MusicButton.Click do',
           '  if Player1.IsPlaying',
@@ -327,9 +338,9 @@ export const MINI_LESSONS: Lesson[] = [
         title: 'Test, remix, submit',
         editor: 'phone',
         day: 3,
+        short: 'Test every button with the volume up, then with Mute on, then do the Remix and submit.',
         body:
-          'Test every button with the volume up, then turn Mute ON and make sure nothing plays. Do the **Remix**, export the `.aia`, and submit it.',
-        simple: 'Test every button and the mute. Do the Remix and submit.',
+          'With Mute ON, no picture button should play a sound. With Mute OFF, all four should play.\n\nFix anything that fails. Then do the **Remix**, export the `.aia` and submit it.',
       },
     ],
     remix: {
@@ -358,8 +369,8 @@ export const MINI_LESSONS: Lesson[] = [
         explain: 'Player is built for longer audio and has Start, Stop, and Loop. Sound is for short effects.',
       },
       {
-        q: 'muted starts as false. The user taps MuteButton twice, then taps Button1 (which only plays "if not get global muted"). Does the sound play?',
-        options: ['Yes', 'No', 'Only the first time', 'The app shows an error'],
+        q: 'muted starts as false. The user taps MuteButton twice, then taps Button1, which plays only "if not get global muted". What happens?',
+        options: ['The sound plays', 'Nothing plays', 'The sound plays only the first time', 'The app shows an error'],
         answer: 0,
         explain: 'false → true → false. muted is false again, so "not muted" is true and the sound plays.',
       },
@@ -380,6 +391,10 @@ export const MINI_LESSONS: Lesson[] = [
         answer: 0,
         explain: 'The if block makes the same tap act differently depending on the mute state.',
       },
+    ],
+    reflect: [
+      { q: 'How does your app know if it is muted?', frame: 'The app knows it is muted because …' },
+      { q: 'Where do you see an on or off setting in an app you use?', frame: 'In ___, the setting ___ changes …' },
     ],
     checks: [
       { kind: 'anyComponent', types: ['Sound', 'Player'], label: 'Has a Sound or Player component' },
@@ -403,10 +418,13 @@ export const MINI_LESSONS: Lesson[] = [
     concepts: ['User input', 'Math blocks', 'Input validation', 'If / else'],
     periods: 2,
     xp: { quiz: 40, build: 120, bonus: 40 },
+    mission: 'Build a converter tool that never crashes on bad input.',
+    bigQuestion: 'How do you stop bad input from breaking your app?',
+    talk: 'Imagine a user leaves the number box empty and taps Convert. What should a good app do? Agree with your partner on the message the user should see.',
     project: {
       name: 'Unit Converter',
       description:
-        'Type a number, tap a button, and convert it, for example inches ↔ centimeters. The app shows a helpful message instead of crashing on bad input.',
+        'Type a number, tap a button, and convert it, for example inches ↔ centimeters. Bad input gets a helpful message, not a crash.',
     },
     objectives: [
       'Read a number the user types into a TextBox',
@@ -415,27 +433,27 @@ export const MINI_LESSONS: Lesson[] = [
       'Store the conversion factor and unit names in global variables so they are easy to change',
     ],
     intro:
-      'Tool companies build apps people use every day to get something done. A **unit converter** takes input, does a calculation, and shows a result. A good tool **never crashes on bad input**. Today you will check what the user typed with an **if** block before you trust it.',
+      'Tool companies build apps people use every day to finish a task. A **unit converter** takes input, does a calculation, and shows a result. A good tool **never crashes on bad input**. Today you check what the user typed with an **if** block before you use it.',
     vocab: [
-      { term: 'Input', def: 'Information the user gives the app, like a number typed in a TextBox.' },
-      { term: 'Output', def: 'What the app shows back, like the converted answer.' },
-      { term: 'Validation', def: 'Checking that input is OK before using it.' },
-      { term: 'Constant', def: 'A value that does not change while the app runs, like 2.54 cm per inch.' },
+      { term: 'Input', icon: '⌨️', def: 'Information the user gives the app, like a number typed in a TextBox.' },
+      { term: 'Output', icon: '📤', def: 'What the app shows back, like the converted answer.' },
+      { term: 'Validation', icon: '✅', def: 'Checking that input is OK before using it.' },
+      { term: 'Constant', icon: '📌', def: 'A value that does not change while the app runs, like 2.54 cm per inch.' },
     ],
     steps: [
       {
         title: 'Pick your conversion',
+        short: 'Pick one conversion with your partner and write down its factor.',
         body:
-          '**Your choice:** with your partner, pick ONE conversion your users would want. Write down its factor:\n\n- inches → centimeters: **2.54**\n- miles → kilometers: **1.609**\n- pounds → kilograms: **0.4536**\n- cups → milliliters: **236.6**\n\nTo go forward you **multiply** by the factor. To go back you **divide**.',
-        simple: 'Pick one conversion from the list. Write down its number (the factor). Forward = multiply. Back = divide.',
+          '**Your choice:** pick ONE conversion your customers would want.\n\n- inches → centimeters: **2.54**\n- miles → kilometers: **1.609**\n- pounds → kilograms: **0.4536**\n- cups → milliliters: **236.6**\n\nTo go forward you **multiply** by the factor. To go back you **divide**.',
         frames: ['Our app converts ___ to ___. The factor is ___.'],
       },
       {
         title: 'Design the tool',
         editor: 'designer',
+        short: 'Make a project called `UnitConverter` with a number box, two buttons side by side, a big result label and a Notifier.',
         body:
-          'Start a project called `UnitConverter`. Add:\n\n- A **TextBox** `InputBox`. Check **NumbersOnly** and set the Hint to `Enter a number`.\n- A **HorizontalArrangement** with two **Buttons**: `ConvertButton` and `BackButton`. Set their Text to your units, like `in → cm` and `cm → in`.\n- A **Label** `ResultLabel` with a large font.\n- A **Notifier** for error messages.',
-        simple: 'Make a project called UnitConverter. Add a number box, two buttons side by side, a big result label, and a Notifier.',
+          'Add:\n\n- A **TextBox** `InputBox`. Check **NumbersOnly** and set the Hint to `Enter a number`.\n- A **HorizontalArrangement** with two **Buttons**: `ConvertButton` and `BackButton`. Set their Text to your units, like `in → cm` and `cm → in`.\n- A **Label** `ResultLabel` with a large font.\n- A **Notifier** for error messages.',
         check: 'Test now: the two buttons sit side by side and show your units.',
         newBlocks: [
           { name: 'HorizontalArrangement', where: 'Palette → Layout', what: 'Puts the parts inside it side by side.' },
@@ -443,19 +461,19 @@ export const MINI_LESSONS: Lesson[] = [
         ],
       },
       {
-        title: 'Store your factor and units (fill the blanks)',
+        title: 'Store your factor (fill the blanks)',
         editor: 'blocks',
+        short: 'Make three variables for your factor, your "from" unit name and your "to" unit name.',
         body:
-          'Store your numbers once, in global variables. If you ever need to fix one, you change one block. **Fill the blanks** with YOUR factor and YOUR two unit names (for example `2.54`, `"in"`, `"cm"`).',
-        simple: 'Make three variables: your factor, the "from" unit name, and the "to" unit name.',
+          'Store each value once, in a global variable. If you need to fix a value later, you change one block.\n\n**Fill the blanks** with YOUR factor and YOUR two unit names, for example `2.54`, `"in"` and `"cm"`.',
         blocks: ['initialize global factor to: ___', 'initialize global fromUnit to: ___', 'initialize global toUnit to: ___'],
       },
       {
         title: 'Convert, but check first',
         editor: 'blocks',
+        short: 'Build `when ConvertButton.Click` so it checks the box first, then multiplies by the factor and shows the answer.',
         body:
-          'Check the box before doing math: is it empty? Is it not a number? Only then multiply and show the result.\n\n**format as decimal** (Math drawer) rounds the answer to 2 places, so `25.4000001` shows as `25.40`.',
-        simple: 'If the box is empty or not a number, show a message. Otherwise, multiply by the factor and show the answer.',
+          'The **if** asks two questions before any math. Is the box empty? Is the text not a number? Each one shows a message.\n\nOnly the **else** multiplies and shows the result.\n\n**format as decimal** (Math drawer) rounds the answer to 2 places, so `25.4000001` shows as `25.40`.',
         blocks: [
           'when ConvertButton.Click do',
           '  if is empty(InputBox.Text)',
@@ -476,18 +494,18 @@ export const MINI_LESSONS: Lesson[] = [
         title: 'Go the other direction (words only)',
         editor: 'blocks',
         day: 2,
+        short: 'Build `when BackButton.Click` with the same checks, but divide by the factor and show the "from" unit.',
         body:
-          'Build `when BackButton.Click` yourself. It does the same checks, but **divides** by `factor` and shows `fromUnit` at the end.',
-        simple: 'Make the Back button. Same checks, but divide instead of multiply, and show the "from" unit.',
+          'There are no blocks to copy this time. The checks are the same as in Convert.\n\nThe math is the opposite. **Divide** by `factor`, and join `fromUnit` at the end.',
         check: 'Test now: type 25.4 and tap Back. For cm → in you see "10.00 in".',
         stuck: ['Duplicate the Convert handler, change the button name, the × block to ÷, and toUnit to fromUnit.'],
       },
       {
         title: 'Try to break it, then submit',
         editor: 'phone',
+        short: 'Try bad inputs to break your app, fix any problems, then do the Remix and submit.',
         body:
-          'Good tool-makers try to break their own tools. Test an empty box, `0`, a decimal like `2.5`, a very big number, and (on keyboards that allow it) a single `.`. Does anything crash or look wrong? Fix it, do the **Remix**, export the `.aia`, and submit it.',
-        simple: 'Try bad inputs to break your app. Fix any problems. Do the Remix and submit.',
+          'Good tool makers test their own tools hard. Try each of these:\n\n- an empty box\n- `0`\n- a decimal like `2.5`\n- a very big number\n- a single `.`, if your keyboard allows it\n\nDoes anything crash or look wrong? Fix it. Then do the **Remix**, export the `.aia` and submit it.',
         frames: ['When we typed ___, the app ___. We fixed it by ___.'],
       },
     ],
@@ -519,8 +537,8 @@ export const MINI_LESSONS: Lesson[] = [
       },
       {
         q: 'factor is 2.54 and toUnit is "cm". The user types 4 and taps Convert. What does ResultLabel show?',
-        options: ['"4 cm"', '"10.16 cm"', '"1.57 cm"', '"6.54 cm"'],
-        answer: 1,
+        options: ['"10.16 cm"', '"4 cm"', '"1.57 cm"', '"6.54 cm"'],
+        answer: 0,
         explain: '4 × 2.54 = 10.16, formatted with 2 decimal places, then " cm".',
       },
       {
@@ -536,10 +554,14 @@ export const MINI_LESSONS: Lesson[] = [
       },
       {
         q: 'To go from centimeters back to inches you should:',
-        options: ['Multiply by 2.54', 'Divide by 2.54', 'Add 2.54', 'Subtract 2.54'],
-        answer: 1,
+        options: ['Multiply by 2.54', 'Add 2.54', 'Divide by 2.54', 'Subtract 2.54'],
+        answer: 2,
         explain: 'Going back means doing the opposite: divide instead of multiply.',
       },
+    ],
+    reflect: [
+      { q: 'Which bad input was hardest to handle, and how did you fix it?', frame: 'The input ___ was hard because … We fixed it by …' },
+      { q: 'Where is your typing checked in an app you use, before it is accepted?', frame: 'The app ___ checks … and shows …' },
     ],
     checks: [
       { kind: 'component', type: 'TextBox', label: 'Has a TextBox for input' },

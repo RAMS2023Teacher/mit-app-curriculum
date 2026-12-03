@@ -40,16 +40,20 @@ export const BADGES: BadgeDef[] = [
   { id: 'launch', icon: '🎤', name: 'Launch Legend', desc: 'Complete Launch Day', rule: { type: 'lesson', id: 'launch-day' } },
   { id: 'master', icon: '🎓', name: 'Master Builder', desc: 'Complete Launch Day and the Solo Challenge', rule: { type: 'allLessons', ids: ['launch-day', 'solo-build'] } },
   { id: 'teacher', icon: '🍎', name: "Teacher's Pick", desc: 'Given by your teacher', rule: { type: 'gift', id: 'teacher' } },
+  { id: 'funded', icon: '💰', name: 'Fully Funded', desc: 'Your company reached its goal on Pitch Day', rule: { type: 'gift', id: 'funded' } },
+  { id: 'shark', icon: '🦈', name: "Shark's Pick", desc: 'The lead Shark invested the most in your company', rule: { type: 'gift', id: 'shark' } },
+  { id: 'investor', icon: '📈', name: 'Sharp Investor', desc: 'You invested in the top-funded company', rule: { type: 'gift', id: 'investor' } },
 ]
 
-export const SLOTS = ['body', 'color', 'eyes', 'mouth', 'top', 'extra', 'bg'] as const
+export const SLOTS = ['body', 'color', 'eyes', 'mouth', 'top', 'extra', 'bg', 'card'] as const
 export type Slot = (typeof SLOTS)[number]
-export const SLOT_LABEL: Record<Slot, string> = { body: 'Body', color: 'Color', eyes: 'Eyes', mouth: 'Mouth', top: 'On top', extra: 'Extra', bg: 'Background' }
+export const SLOT_LABEL: Record<Slot, string> = { body: 'Body', color: 'Color', eyes: 'Eyes', mouth: 'Mouth', top: 'On top', extra: 'Extra', bg: 'Background', card: 'Title card' }
 
 const free: UnlockRule = { type: 'none' }
 const lvl = (n: number): UnlockRule => ({ type: 'level', n })
 const cost = (n: number): UnlockRule => ({ type: 'cost', n })
 const badge = (id: string): UnlockRule => ({ type: 'badge', id })
+const game = (g: string, n: number): UnlockRule => ({ type: 'game', game: g, n })
 const P = (slot: Slot, id: string, name: string, rule: UnlockRule): PartDef => ({ slot, id, name, rule })
 
 /** The first free part of each slot is the default. */
@@ -111,7 +115,71 @@ export const PARTS: PartDef[] = [
   P('bg', 'sunset', 'Sunset', cost(70)),
   P('bg', 'space', 'Space', cost(120)),
   P('bg', 'confetti', 'Confetti', badge('team')),
+  P('bg', 'arcade', 'Arcade lights', game('rush', 4000)),
+  P('bg', 'track', 'Race track', game('lap', 5000)),
+  P('top', 'helmet', 'Racing helmet', game('lap', 3000)),
+  P('extra', 'trophy', 'Arcade trophy', game('rush', 6500)),
+
+  // Title cards: a title the student wears under their name. Earned ones are serious, bought ones are silly, won ones come from the arcade.
+  P('card', 'new', 'New Builder', free),
+  P('card', 'bug', 'Bug Squasher', lvl(2)),
+  P('card', 'block', 'Block Builder', lvl(3)),
+  P('card', 'loop', 'Loop Master', lvl(4)),
+  P('card', 'screen', 'Screen Designer', lvl(6)),
+  P('card', 'event', 'Event Expert', lvl(8)),
+  P('card', 'legend', 'App Legend', lvl(10)),
+  P('card', 'quiz', 'Quiz Whiz', badge('quiz-whiz')),
+  P('card', 'sharp', 'Sharpshooter', badge('sharpshooter')),
+  P('card', 'team', 'Team Player', badge('team')),
+  P('card', 'remix', 'Remix Artist', badge('remix')),
+  P('card', 'ship', 'Ship Captain', badge('release')),
+  P('card', 'cap', 'Capstone Crusher', badge('capstone')),
+  P('card', 'master', 'Master Builder', badge('master')),
+  P('card', 'pick', "Teacher's Pick", badge('teacher')),
+  P('card', 'funded', 'Fully Funded', badge('funded')),
+  P('card', 'shark', "Shark's Pick", badge('shark')),
+  P('card', 'investor', 'Sharp Investor', badge('investor')),
+  P('card', 'beep', 'Beep Boop Beep', cost(60)),
+  P('card', 'snacks', 'Powered by Snacks', cost(60)),
+  P('card', 'masher', 'Button Masher', cost(80)),
+  P('card', 'battery', 'Low Battery', cost(80)),
+  P('card', 'nap', 'Professional Napper', cost(100)),
+  P('card', 'banana', 'Certified Banana', cost(100)),
+  P('card', 'chromebook', 'It Worked on My Chromebook', cost(120)),
+  P('card', 'spaghetti', 'Spaghetti Blocks Expert', cost(120)),
+  P('card', '404', '404: Title Not Found', cost(140)),
+  P('card', 'duck', 'Rubber Duck Debugger', cost(140)),
+  P('card', 'onemore', 'Just One More Try', cost(150)),
+  P('card', 'dodger', 'Bug Dodger', game('rush', 2500)),
+  P('card', 'champ', 'Arcade Champion', game('rush', 8000)),
+  P('card', 'pit', 'Pit Crew', game('lap', 2500)),
+  P('card', 'speed', 'Speed Demon', game('lap', 8000)),
 ]
+
+/** How each title card looks: earned (navy and gold), silly (bright, tilted) or arcade (neon). */
+export function cardStyle(rule: UnlockRule): 'earned' | 'silly' | 'arcade' {
+  return rule.type === 'cost' ? 'silly' : rule.type === 'game' ? 'arcade' : 'earned'
+}
+
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary'
+
+/** Rarity colours the item's glow in the shop. */
+export function rarityOf(rule: UnlockRule): Rarity {
+  if (rule.type === 'none') return 'common'
+  if (rule.type === 'cost') return rule.n >= 140 ? 'epic' : rule.n >= 70 ? 'rare' : 'common'
+  if (rule.type === 'level') return rule.n >= 8 ? 'legendary' : rule.n >= 5 ? 'epic' : 'rare'
+  if (rule.type === 'game') return rule.n >= 6000 ? 'legendary' : 'epic'
+  return ['master', 'capstone', 'funded', 'shark'].includes(rule.id) ? 'legendary' : 'epic'
+}
+
+/** The arcade games. The server refuses any score above seconds × maxPerSecond. */
+export const GAMES: Manifest['games'] = {
+  rush: { name: 'Bug Dash', icon: '🐞', seconds: 45, maxPerSecond: 250, unlockLevel: 0 },
+  lap: { name: 'Launch Lap', icon: '🏎️', seconds: 45, maxPerSecond: 300, unlockLevel: 3 },
+}
+
+/** Finishing a lesson banks 5 minutes of play (15 at most). Overtime adds 5 seconds a level. */
+export const ARCADE: Manifest['arcade'] = { bankPerLesson: 300, bankCap: 900, overtimeSeconds: 5 }
 
 /** Power-ups are for the arcade (coming in a later update). Prices per level. */
 export const POWERUPS: Manifest['powerups'] = {

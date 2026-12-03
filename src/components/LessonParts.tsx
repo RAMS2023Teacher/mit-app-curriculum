@@ -7,6 +7,8 @@ import { SpeakButton } from './Speak'
 import { useAction } from './ui'
 import { AiMap } from './AiMap'
 import { findTargets, targetLabel } from '../lib/aiTargets'
+import { getMarket } from '../game/markets'
+import { MARKET_BRIEFS, MARKET_IDEAS } from '../game/marketIdeas'
 
 const EDITOR_TAG: Record<string, { label: string; color: string }> = {
   designer: { label: '🎨 In the Designer', color: 'var(--core)' },
@@ -17,17 +19,16 @@ const EDITOR_TAG: Record<string, { label: string; color: string }> = {
 /** One build step with all of its supports. */
 export function StepView({
   step,
-  simple,
   tested,
   onTested,
 }: {
   step: LessonStep
-  simple: boolean
   /** When given, the "Test now" box gets an "I tested it" tick that the Next button waits for. */
   tested?: boolean
   onTested?: (v: boolean) => void
 }) {
-  const text = simple && step.simple ? step.simple : step.body
+  // The one thing to do is shown big; the detail is one tap away.
+  const short = step.short
   return (
     <div>
       {step.day && <div className="day-banner">📅 Day {step.day} starts here</div>}
@@ -38,7 +39,7 @@ export function StepView({
       )}
       <div className="spread" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}>
         <h2>{step.title}</h2>
-        <SpeakButton text={`${step.title}. ${text}`} />
+        <SpeakButton text={`${step.title}. ${short ?? step.body}`} />
       </div>
       {step.newBlocks && step.newBlocks.length > 0 && (
         <div className="callout new">
@@ -52,16 +53,20 @@ export function StepView({
           </ul>
         </div>
       )}
-      <div className="mission-text">
-        <Md text={text} />
-      </div>
-      {simple && step.simple && step.body !== step.simple && (
-        <details className="more small">
-          <summary>Show the full instructions</summary>
-          <div style={{ marginTop: 6 }}>
-            <Md text={step.body} />
-          </div>
-        </details>
+      {short ? (
+        <>
+          <p className="step-short">{short}</p>
+          <details className="more step-how">
+            <summary>💡 Why? / How?</summary>
+            <div style={{ marginTop: 6 }}>
+              <Md text={step.body} />
+            </div>
+          </details>
+        </>
+      ) : (
+        <div className="mission-text">
+          <Md text={step.body} />
+        </div>
       )}
       <WhereIsIt step={step} />
       {step.blocks && <Blocks lines={step.blocks} />}
@@ -172,8 +177,17 @@ export function IdeasAndPlan({ lesson, company, classId }: { lesson: Lesson; com
   const [plan, setPlan] = useState<CapstonePlan>(() => saved ?? emptyPlan(company))
   const [savedOk, setSavedOk] = useState(false)
   const { busy, error, run } = useAction()
-  const ideas = lesson.ideas ?? []
   const solo = !!lesson.individual
+  // Company capstones: ideas made for the company's own target market come first.
+  const path = lesson.track === 'games' || lesson.track === 'media' || lesson.track === 'tools' ? lesson.track : null
+  const markets = (!solo && path ? (company?.markets ?? (company?.market ? [company.market] : [])) : []).filter((m) => MARKET_IDEAS[m])
+  const forMarket = markets.flatMap((m) => (MARKET_IDEAS[m]?.[path!] ?? []).map((i) => ({ ...i, markets: [m] })))
+  const rest = (lesson.ideas ?? []).filter((i) => !forMarket.some((x) => x.title === i.title))
+  // Then the lesson's own cards, the ones that fit the company's market first.
+  rest.sort((a, b) => Number(!!b.markets?.some((m) => markets.includes(m))) - Number(!!a.markets?.some((m) => markets.includes(m))))
+  const ideas = [...forMarket, ...rest]
+  const brief = markets.length ? MARKET_BRIEFS[markets[0]] : null
+  const market = markets.length ? getMarket(markets[0]) : null
   const canPlan = !!company && !!classId && !solo
   const edit = (p: Partial<CapstonePlan>) => {
     setPlan({ ...plan, ...p })
@@ -184,10 +198,31 @@ export function IdeasAndPlan({ lesson, company, classId }: { lesson: Lesson; com
       <div className="card">
         <h3>{solo ? '🗂️ Pick one challenge' : '💡 Idea cards'}</h3>
         <p className="small muted">{solo ? 'You work alone on this one. Pick the card you want to build.' : 'Each idea is doable with what you learned. Pick one or invent your own.'}</p>
+        {brief && market && (
+          <div className="market-brief" style={{ borderColor: market.color }}>
+            <div className="t">
+              {market.icon} Your customer: {market.name}
+            </div>
+            <div>{brief.customer}</div>
+            <div className="small">
+              <strong>Their problem:</strong> {brief.problem}
+            </div>
+          </div>
+        )}
+        {!solo && path && company && !markets.length && classId && (
+          <div className="alert" style={{ marginBottom: 12 }}>
+            🎯 Pick who you build for on the <a href={`#/class/${classId}/pitch`}>Pitch Day page</a> to get ideas made for your market.
+          </div>
+        )}
         <div className="grid cols-2" style={{ gap: 12 }}>
           {ideas.map((idea) => (
             <button key={idea.title} className={`idea-card ${plan.idea === idea.title ? 'on' : ''}`} onClick={() => edit({ idea: idea.title })} aria-pressed={plan.idea === idea.title}>
               <span className="t">{idea.title}</span>
+              {idea.markets && idea.markets.length > 0 && (
+                <span className="idea-markets" aria-label={`For ${idea.markets.map((m) => getMarket(m)?.name ?? m).join(', ')}`}>
+                  {idea.markets.map((m) => getMarket(m)?.icon ?? '').join(' ')}
+                </span>
+              )}
               <span style={{ display: 'block', margin: '4px 0' }}>{idea.pitch}</span>
               <span className="small muted" style={{ display: 'block' }}>
                 Uses: {idea.uses.join(', ')}

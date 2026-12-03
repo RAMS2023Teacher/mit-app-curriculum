@@ -9,6 +9,7 @@ import { Tree, TreeLegend } from '../components/Tree'
 import { CompanyName, useAction } from '../components/ui'
 import { ReviewQueue } from './ReviewQueue'
 import { ClassroomTab } from './ClassroomTab'
+import { ArcadeControls } from '../components/ArcadeControls'
 import { usePlayers } from '../game/hooks'
 import { MANIFEST } from '../game/manifest'
 import { levelOf } from '../game/rules.js'
@@ -43,6 +44,11 @@ export function TeacherClass({ data }: { data: Data }) {
         <Link to={`/class/${c.id}/screen`} className="btn gold big">
           📺 Class Screen
         </Link>
+        {dataBackend.pitch && (
+          <Link to={`/class/${c.id}/pitch`} className="btn big">
+            🦈 Pitch Day
+          </Link>
+        )}
         <div className="card flat" style={{ padding: '10px 16px' }}>
           <div className="small muted">Students join at {joinUrl.replace(/^https?:\/\//, '')} with code</div>
           <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: '1.6rem', letterSpacing: '0.2em', fontWeight: 700 }}>{c.joinCode}</div>
@@ -69,6 +75,11 @@ export function TeacherClass({ data }: { data: Data }) {
 
       {tab === 'overview' && (
         <>
+          {dataBackend.game && (
+            <div className="card flat" style={{ marginBottom: 14 }}>
+              <ArcadeControls classId={c.id} cls={c} compact />
+            </div>
+          )}
           {pending > 0 && (
             <div className="alert warn">
               📥 {pending} item{pending > 1 ? 's are' : ' is'} waiting for review.{' '}

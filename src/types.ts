@@ -159,7 +159,7 @@ export interface ClassroomLink {
   courseName: string
   topicId?: string
   /** lessonId → the Classroom assignment created for it */
-  coursework: Record<string, { id: string; link: string; points: number }>
+  coursework: Record<string, { id: string; link: string; points: number; due?: string; state?: string; postedAt?: number }>
   lastRosterSync?: number
   lastGradeSync?: number
 }
@@ -180,6 +180,50 @@ export interface ClassRoom {
   settings: ClassSettings
   board?: ClassBoard
   classroom?: ClassroomLink
+  /** lessonId → assigned to the class, with an optional due date ('YYYY-MM-DD' or ''). */
+  assignments?: Record<string, { due: string; at: number }>
+  /** The arcade is open to everyone until this time (ms). */
+  arcadeUntil?: number
+  arcadeGifts?: { at: number; secs: number }[]
+}
+
+/** A company's pitch card for Pitch Day. */
+export interface Pitch {
+  product: string
+  oneLiner: string
+  problem: string
+  ask: string
+  link: string
+}
+
+/** One Pitch Day funding round. Play money only: it pays company XP and badges, never grades. */
+export interface FundingRound {
+  id: string
+  name: string
+  status: 'open' | 'closed'
+  /** Play dollars each student can invest. */
+  budget: number
+  /** Play dollars the teacher (the lead Shark) can invest. */
+  sharkBudget: number
+  /** A company that raises this much is "funded". */
+  goal: number
+  /** Totals stay secret from students until the round closes. */
+  hide: boolean
+  openedAt: number
+  closedAt: number
+  /** companyId → dollars raised (empty for students while a secret round is open). */
+  totals: Record<string, number>
+  backers: Record<string, number>
+  shark: Record<string, number>
+  results?: Record<string, { raised: number; backers: number; shark: number; xp: number; tags: string[] }>
+}
+
+/** Turn-in status read from Google Classroom. */
+export type TrackState = 'graded' | 'done' | 'late' | 'missing' | 'assigned'
+export interface Tracking {
+  at: number
+  /** uid → lessonId → status */
+  students: Record<string, Record<string, { state: TrackState; grade: number | null; link: string }>>
 }
 
 export interface Member {
@@ -240,6 +284,12 @@ export interface Company {
   quizzes: Record<string, Record<string, QuizResult>>
   /** lessonId → capstone plan */
   plans?: Record<string, CapstonePlan>
+  /** Target market ids: [main, second (after diversifying)]. `market` is the main one. */
+  markets?: string[]
+  market?: string
+  pitch?: Pitch
+  /** Extra company XP from funding rounds. */
+  bonus?: { id: string; label: string; xp: number }[]
   createdAt: number
 }
 

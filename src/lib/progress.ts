@@ -180,7 +180,8 @@ export function computeProgress(
     else p.status = 'available'
   }
 
-  const xp = Object.values(lessons).reduce((sum, p) => sum + p.xp, 0)
+  // Lesson XP plus anything won in Pitch Day funding rounds.
+  const xp = Object.values(lessons).reduce((sum, p) => sum + p.xp, 0) + (company.bonus ?? []).reduce((sum, b) => sum + b.xp, 0)
 
   // Position: first active required lesson in tree order.
   let position = 'solo-build'

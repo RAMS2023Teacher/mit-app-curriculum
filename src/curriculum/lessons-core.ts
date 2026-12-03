@@ -17,6 +17,9 @@ export const CORE_LESSONS: Lesson[] = [
     concepts: ['Designer vs. Blocks', 'Components', 'Events'],
     periods: 2,
     xp: { quiz: 50, build: 100, bonus: 50 },
+    mission: 'Build an app that says out loud whatever you type.',
+    bigQuestion: 'How does an app know what to do when you tap a button?',
+    talk: 'Think of an app you use every day. What is one thing you tap in it? What happens right after you tap?',
     project: {
       name: 'Talk To Me',
       description: 'Type anything into a text box, tap a button, and your phone says it out loud.',
@@ -28,21 +31,20 @@ export const CORE_LESSONS: Lesson[] = [
       'Write your first event handler: when Button1.Click',
     ],
     intro:
-      'Every app on your phone is built from two things: the **parts you can see** (buttons, text, pictures) and the **instructions** that say what happens when you use them. In App Inventor, you lay out the parts in the **Designer** and snap together the instructions in the **Blocks** editor. Today your company builds its very first app: one that talks!',
+      'Every app has two things: the **parts you can see** and the **instructions** that say what the parts do. In App Inventor, you place the parts in the **Designer**. You snap the instructions together in the **Blocks** editor. Today your company builds its first app. It talks!',
     vocab: [
-      { term: 'Component', def: 'A building piece of an app, like a Button, Label, or TextToSpeech.' },
-      { term: 'Property', def: 'A setting of a component, like its Text, Color, or Width.' },
-      { term: 'Event', def: 'Something that happens in the app (like a tap) that your code can respond to.' },
-      { term: 'Event handler', def: 'A "when ... do" block that runs its blocks every time its event happens.' },
+      { term: 'Component', def: 'A building piece of an app, like a Button, Label, or TextToSpeech.', icon: '🧱' },
+      { term: 'Property', def: 'A setting of a component, like its Text, Color, or Width.', icon: '🔧' },
+      { term: 'Event', def: 'Something that happens in the app, like a tap on a button.', icon: '👆' },
+      { term: 'Event handler', def: 'A "when ... do" block that runs its blocks every time its event happens.', icon: '👂' },
     ],
     steps: [
       {
         title: 'Start a project',
         editor: 'designer',
+        short: 'Open App Inventor, sign in, and start a new project named TalkToMe.',
         body:
           '1. Click **Open App Inventor**. It opens in a new tab, so keep this lesson open next to it.\n2. Sign in with your school Google account.\n3. Choose **Projects → Start new project** and name it `TalkToMe` (no spaces).\n\nYou are now in the **Designer**. The middle is a picture of your phone screen. The left side is the **Palette** of components. The right side is the **Properties** panel.',
-        simple:
-          'Open App Inventor in a new tab. Sign in. Make a new project called TalkToMe. The middle of the screen shows your phone.',
         stuck: [
           'Project names cannot have spaces. Use TalkToMe, not Talk To Me.',
           'Do not see the Designer? Click the Designer button in the top-right corner.',
@@ -51,10 +53,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Connect your phone',
         editor: 'phone',
+        short: 'Install MIT AI2 Companion on your phone, then connect it to App Inventor by scanning the code.',
         body:
-          '1. On your phone, install **MIT AI2 Companion** from the Play Store or App Store.\n2. Put the phone and the computer on the **same Wi-Fi**.\n3. In App Inventor choose **Connect → AI Companion**. A QR code appears.\n4. Open the Companion on your phone and scan the code (or type the 6-letter code).\n\nYour blank app now shows on the phone. Every change you make updates live.',
-        simple:
-          'Get the MIT AI2 Companion app on your phone. Use the same Wi-Fi as the computer. In App Inventor click Connect, then AI Companion, and scan the code.',
+          '1. On your phone, install **MIT AI2 Companion** from the Play Store or App Store.\n2. Put the phone and the computer on the **same Wi-Fi**.\n3. In App Inventor choose **Connect → AI Companion**. A QR code appears.\n4. Open the Companion on your phone and scan the code (or type the 6-letter code).\n\nYour blank app now shows on the phone. Every change you make shows there right away.',
         check: 'Test now: your phone shows a blank white screen with the title Screen1.',
         stuck: [
           'Stuck on "connecting"? Choose Connect → Reset Connection, close the Companion app, and try again.',
@@ -65,10 +66,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Add the components',
         editor: 'designer',
+        short: 'Drag a TextBox, a Button, and a TextToSpeech onto the screen, then change the Button text.',
         body:
-          'Drag these from the Palette onto the screen:\n\n- **User Interface → TextBox**: where the user types\n- **User Interface → Button**: what they tap\n- **Media → TextToSpeech**: it does a job but has nothing to show, so it appears *below* the phone screen\n\n**Your choice:** select **Button1** and change its **Text** to any word you like, such as `Speak!` or `Talk!`. Select **TextBox1** and set its **Hint** to `Type something...`.',
-        simple:
-          'Drag a TextBox, a Button, and a TextToSpeech onto the screen. Change the Button text to a word you like.',
+          'Drag these from the Palette:\n\n- **User Interface → TextBox**: where the user types\n- **User Interface → Button**: what the user taps\n- **Media → TextToSpeech**: it has nothing to show, so it appears *below* the phone screen\n\n**Your choice:** select **Button1** and change its **Text** to a word you like, such as `Speak!`. Select **TextBox1** and set its **Hint** to `Type something...`.',
         check: 'Test now: your phone shows a text box and a button with your word on it.',
         stuck: ['Cannot find TextToSpeech? It is in the Media drawer, not User Interface.'],
         newBlocks: [
@@ -80,10 +80,9 @@ export const CORE_LESSONS: Lesson[] = [
         title: 'Snap together the blocks',
         editor: 'blocks',
         day: 2,
+        short: 'Build a when Button1.Click block with call TextToSpeech1.Speak inside it and TextBox1.Text in the message socket.',
         body:
-          'Click **Blocks** in the top-right corner. Click **Button1** in the left panel and drag out the gold `when Button1.Click` block. Then click **TextToSpeech1** and drag `call TextToSpeech1.Speak` *inside* it. Finally click **TextBox1** and snap its `TextBox1.Text` block into the `message` socket.',
-        simple:
-          'Go to Blocks. Put "when Button1.Click" on the page. Put "call TextToSpeech1.Speak" inside it. Plug "TextBox1.Text" into the message spot.',
+          'Click **Blocks** in the top-right corner. Click **Button1** in the left panel and drag out the gold `when Button1.Click` block. Click **TextToSpeech1** and drag `call TextToSpeech1.Speak` *inside* it. Then click **TextBox1** and snap its `TextBox1.Text` block into the `message` socket.\n\nThe gold block is an **event handler**. Its blocks run only when the button is tapped.',
         blocks: ['when Button1.Click do', '  call TextToSpeech1.Speak', '    message: TextBox1.Text'],
         stuck: [
           'The Speak block must click INTO the Click block. If it floats beside it, it never runs.',
@@ -93,9 +92,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Test it!',
         editor: 'phone',
+        short: 'Type a sentence on your phone, tap your button, and listen.',
         body:
-          'On your phone, type a sentence and tap your button. Turn your volume up. Try your company name or a tongue twister.',
-        simple: 'Type a sentence on your phone. Tap the button. Listen.',
+          'Turn your volume up. Try your company name or a long sentence. `TextBox1.Text` reads the box at the moment you tap. So new words work right away, with no change to your blocks.',
         check: 'Test now: the phone says the words you typed.',
         stuck: [
           'No sound? Check the phone is not on silent and the media volume is up.',
@@ -104,9 +103,9 @@ export const CORE_LESSONS: Lesson[] = [
       },
       {
         title: 'Export and submit',
+        short: 'Finish the Remix, then export your project as an .aia file and upload it in Ship it.',
         body:
-          'Do the **Remix** below first. Then choose **Projects → Export selected project (.aia) to my computer**. Come back here, go to **Ship it**, and upload the `.aia` file. The checker looks inside it to see if your app has the right components and blocks.',
-        simple: 'Do the Remix. Then export your project as an .aia file and upload it in Ship it.',
+          'Do the **Remix** below first. Then choose **Projects → Export selected project (.aia) to my computer**. Come back here, go to **Ship it**, and upload the `.aia` file. The checker looks inside the file. It checks that your app has the right components and blocks.',
       },
     ],
     remix: {
@@ -137,8 +136,8 @@ export const CORE_LESSONS: Lesson[] = [
     quiz: [
       {
         q: 'Where do you drag Buttons and TextBoxes onto the screen?',
-        options: ['The Blocks editor', 'The Designer', 'The AI Companion app', 'The Properties panel'],
-        answer: 1,
+        options: ['The Designer', 'The Blocks editor', 'The AI Companion app', 'The Properties panel'],
+        answer: 0,
         explain: 'The Designer is where you lay out what the app looks like. The Blocks editor is for instructions.',
       },
       {
@@ -151,24 +150,28 @@ export const CORE_LESSONS: Lesson[] = [
         q: 'TextToSpeech appears below the phone screen in the Designer. Why?',
         options: [
           'It is broken',
-          'It does a job but has nothing to show on the screen',
           'It only works on the emulator',
+          'It does a job but has nothing to show on the screen',
           'It must be dragged into a box',
         ],
-        answer: 1,
+        answer: 2,
         explain: 'Non-visible components (sensors, sound, timers, speech) work without appearing on the screen.',
       },
       {
         q: 'Your phone shows the app but your changes are not appearing. What is the BEST first fix?',
         options: [
           'Rename the project',
-          'Check both devices are on the same Wi-Fi, then Connect → Reset Connection and connect again',
           'Delete all your blocks',
           'Change the Button color',
+          'Check both devices are on the same Wi-Fi, then Connect → Reset Connection and connect again',
         ],
-        answer: 1,
+        answer: 3,
         explain: 'The Companion needs the same network. Reset the connection, then connect again.',
       },
+    ],
+    reflect: [
+      { q: 'Where is there a button in an app you use that makes something happen right away?', frame: 'In …, when I tap …, the app …' },
+      { q: 'What was the hardest part of connecting or building today? How did you fix it?', frame: 'The hardest part was … I fixed it by …' },
     ],
     checks: [
       { kind: 'component', type: 'Button', label: 'Has a Button' },
@@ -191,6 +194,9 @@ export const CORE_LESSONS: Lesson[] = [
     concepts: ['Events', 'Properties', 'Setter blocks', 'Screen.Initialize'],
     periods: 2,
     xp: { quiz: 50, build: 100, bonus: 50 },
+    mission: 'Build a Mood Switcher that changes the screen color when you tap.',
+    bigQuestion: 'How can one app react in different ways to different actions?',
+    talk: 'Think of an app where the screen changes when you tap something. What changes? Why do you think the designers chose that change?',
     project: {
       name: 'Mood Switcher',
       description:
@@ -203,31 +209,29 @@ export const CORE_LESSONS: Lesson[] = [
       'Predict which event handler runs when the user does something',
     ],
     intro:
-      'Real apps react to **lots** of events: taps, long presses, the app opening. When they react, they usually change **properties**: a color, some text, a picture. Properties you set in the Designer are how the app *starts*. **Set blocks** change them *while the app runs*. Today your company builds a Mood Switcher that changes the color of the whole screen.',
+      'Real apps react to many events: a tap, a long press, the app opening. When they react, they change **properties**, like a color or some text. The Designer sets how the app *starts*. **Set blocks** change it *while the app runs*. Today your company builds a Mood Switcher.',
     vocab: [
-      { term: 'Setter block', def: 'A dark green "set Component.Property to" block that changes a property while the app runs.' },
-      { term: 'Getter block', def: 'A light green block that reads the current value of a property, like Label1.Text.' },
-      { term: 'Screen1.Initialize', def: 'An event that runs once, right when the app opens.' },
-      { term: 'LongClick', def: 'An event that happens when the user presses and holds a button.' },
+      { term: 'Setter block', def: 'A dark green "set" block that changes a property while the app runs.', icon: '🎨' },
+      { term: 'Getter block', def: 'A light green block that reads the current value of a property, like Label1.Text.', icon: '👀' },
+      { term: 'Screen1.Initialize', def: 'An event that runs once, right when the app opens.', icon: '🚀' },
+      { term: 'LongClick', def: 'An event that happens when the user presses and holds a button.', icon: '⏳' },
     ],
     steps: [
       {
         title: 'Set up the screen (your moods!)',
         editor: 'designer',
+        short: 'Start a project named MoodSwitcher, then add one Label and three Buttons for three moods you choose.',
         body:
-          'Start a new project called `MoodSwitcher`. Add a **Label** at the top: FontSize `28`, Text `How do you feel?`. Add three **Buttons**.\n\n**Your choice:** pick three moods and type them as the button Text (for example `Happy`, `Calm`, `Excited`).\n\nRename the components so your blocks are easy to read: select a button, click **Rename** under the Components list, and use names like `HappyButton`. Rename the label `MoodLabel`.',
-        simple:
-          'Make a project called MoodSwitcher. Add one Label and three Buttons. Choose three moods for the buttons. Rename each part so the name says what it is.',
+          'Set the **Label** to FontSize `28` and Text `How do you feel?`.\n\n**Your choice:** type one mood on each button, such as `Happy`, `Calm`, `Excited`.\n\nRename the parts so your blocks are easy to read. Select a button, click **Rename** under the Components list, and use a name like `HappyButton`. Name the label `MoodLabel`.',
         check: 'Test now: your phone shows the label and your three mood buttons.',
         stuck: ['Rename changes the name in your blocks. Text changes the words people see. They are different.'],
       },
       {
         title: 'Your first setter blocks',
         editor: 'blocks',
+        short: 'Build a Click handler for your first mood button that sets the screen color and the label text.',
         body:
-          'Go to **Blocks**. Drag out `when HappyButton.Click`. Click **Screen1** in the left panel and find `set Screen1.BackgroundColor to`. Snap it in, then open the **Colors** drawer and plug in a color. Click **MoodLabel** and add `set MoodLabel.Text to` with a text block (Text drawer) that has your own message.',
-        simple:
-          'When the first mood button is tapped, change the screen color and change the label words.',
+          'Go to **Blocks**. Drag out `when HappyButton.Click`. Click **Screen1** in the left panel and find `set Screen1.BackgroundColor to`. Snap it in, then plug in a color from the **Colors** drawer. Click **MoodLabel** and add `set MoodLabel.Text to` with a text block (Text drawer). Type your own message in it.\n\nA **set block** changes a property while the app runs.',
         blocks: [
           'when HappyButton.Click do',
           '  set Screen1.BackgroundColor to: yellow',
@@ -240,9 +244,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'More moods',
         editor: 'blocks',
+        short: 'Duplicate your first handler for the other two buttons, then change the button name, color, and message.',
         body:
-          'Make an event handler for each of the other buttons. Fast trick: right-click a block and choose **Duplicate**, then use the dropdowns to change the button name and pick new colors and text.\n\nEach event handler is separate. The app waits, and the button you tap decides which handler runs.',
-        simple: 'Copy the blocks for your other two buttons. Change the button name, color, and message.',
+          'Right-click a block and choose **Duplicate**. Use the dropdown on the copy to pick the other button. Then pick a new color and new text.\n\nEach event handler is separate. The app waits, and the button you tap decides which handler runs.',
         blocks: [
           'when CalmButton.Click do',
           '  set Screen1.BackgroundColor to: light blue',
@@ -260,9 +264,9 @@ export const CORE_LESSONS: Lesson[] = [
         title: 'Long-press to reset',
         editor: 'blocks',
         day: 2,
+        short: 'Add a LongClick handler to the first button that sets the screen back to white.',
         body:
-          'Events are not just quick taps. Drag out `when HappyButton.LongClick` and set the background back to **white** and the label back to `How do you feel?`.\n\nOn your phone, a quick tap and a press-and-hold are two *different* events on the same button.',
-        simple: 'Press and hold the first button to reset the screen to white.',
+          'A quick tap and a press-and-hold are two *different* events on the same button. Drag out `when HappyButton.LongClick`. Set the background to **white** and the label to `How do you feel?`.',
         blocks: [
           'when HappyButton.LongClick do',
           '  set Screen1.BackgroundColor to: white',
@@ -274,9 +278,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Run code when the app opens',
         editor: 'blocks',
+        short: 'Add a Screen1.Initialize handler that shows a welcome message when the app opens.',
         body:
-          'Click **Screen1** and drag out `when Screen1.Initialize`. Anything inside runs once, the moment the app starts. Use it to greet the user with your company name.',
-        simple: 'Screen1.Initialize runs once when the app opens. Use it to show a welcome message.',
+          'Click **Screen1** and drag out `when Screen1.Initialize`. Blocks inside it run once, at the moment the app starts. Use it to greet your customers with your company name.',
         blocks: ['when Screen1.Initialize do', '  set MoodLabel.Text to: "Welcome to the Mood Switcher!"'],
         check: 'Test now: use Connect → Refresh Companion Screen. You should see your welcome message.',
         stuck: [
@@ -286,9 +290,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Test, remix, export',
         editor: 'phone',
+        short: 'Ask your partner to predict each tap, then finish the Remix and export your project.',
         body:
-          'Ask your partner to **predict** what each tap will do *before* you tap it. Then do the **Remix** below. Export your `.aia` (**Projects → Export selected project**) and upload it in Ship it.',
-        simple: 'Guess what each tap will do, then tap to check. Do the Remix. Export and upload.',
+          'Your partner says what each tap will do *before* you tap. Then you tap to check. Do the **Remix** below. Export your `.aia` (**Projects → Export selected project**) and upload it in Ship it.',
         frames: ['I predict that tapping ___ will ___.', 'I was right / wrong because ___.'],
       },
     ],
@@ -308,14 +312,14 @@ export const CORE_LESSONS: Lesson[] = [
     quiz: [
       {
         q: 'You set a Button\'s BackgroundColor to blue in the Designer. A block later sets it to red. What color is it after that block runs?',
-        options: ['Blue, because the Designer always wins', 'Red', 'Purple', 'It will crash'],
+        options: ['Blue, because the Designer value stays', 'Red', 'Purple', 'It will crash'],
         answer: 1,
         explain: 'The Designer sets the starting value. A set block changes it while the app runs.',
       },
       {
         q: 'The app has: when Screen1.Initialize → set Label1.Text to "Hi", and when Button1.Click → set Label1.Text to "Bye". The app opens. Nobody taps anything. What does the label say?',
-        options: ['Nothing', '"Hi"', '"Bye"', 'The text from the Designer'],
-        answer: 1,
+        options: ['"Hi"', 'Nothing', '"Bye"', 'The text from the Designer'],
+        answer: 0,
         explain: 'Initialize runs once when the app opens. The Click handler waits for a tap.',
       },
       {
@@ -335,6 +339,10 @@ export const CORE_LESSONS: Lesson[] = [
         answer: 2,
         explain: 'Only the handler that matches both the component AND the event runs.',
       },
+    ],
+    reflect: [
+      { q: 'Where does a long press do something different from a tap, in an app you use?', frame: 'In …, a long press … but a tap …' },
+      { q: 'Why does each mood button need its own event handler?', frame: 'Each button needs its own handler because …' },
     ],
     checks: [
       { kind: 'component', type: 'Button', label: 'Has at least 3 Buttons', min: 3 },
@@ -358,6 +366,9 @@ export const CORE_LESSONS: Lesson[] = [
     concepts: ['Variables', 'Get & set', 'Math', 'Numbers vs. text'],
     periods: 2,
     xp: { quiz: 50, build: 100, bonus: 50 },
+    mission: 'Build a clicker game that remembers your coins in a variable.',
+    bigQuestion: 'How does an app remember a number that keeps changing?',
+    talk: 'A game remembers your score. A shop app remembers your total. What else do apps need to remember while you use them? Name two things with your partner.',
     project: {
       name: 'Tap Tycoon',
       description:
@@ -370,21 +381,20 @@ export const CORE_LESSONS: Lesson[] = [
       'Explain the difference between a number and text, and why "5" + "5" can surprise you',
     ],
     intro:
-      'Your apps so far forget everything right away. A game needs to remember a **score**. A shopping app needs to remember a **total**. A **variable** is a labeled box that holds a value your app can read and change. Today your company builds **Tap Tycoon**, a clicker game where the variable *is* the game.',
+      'Your apps so far forget everything right away. A game must remember a **score**. A shop app must remember a **total**. A **variable** is a named box that holds a value your app can read and change. Today your company builds **Tap Tycoon**, a clicker game.',
     vocab: [
-      { term: 'Variable', def: 'A named storage box that holds a value, like a number or some text.' },
-      { term: 'Global variable', def: 'A variable made outside any event, so every block on the screen can use it.' },
-      { term: 'Initialize', def: 'Give a variable its starting value.' },
-      { term: 'Data type', def: 'The kind of value: a number (5), text ("five"), true/false, a list, and so on.' },
+      { term: 'Variable', def: 'A named storage box that holds a value, like a number or some text.', icon: '📦' },
+      { term: 'Global variable', def: 'A variable made outside any event, so every block on the screen can use it.', icon: '🌍' },
+      { term: 'Initialize', def: 'Give a variable its starting value.', icon: '🏁' },
+      { term: 'Data type', def: 'The kind of value: a number (5), text ("five"), true/false, a list, and so on.', icon: '🔢' },
     ],
     steps: [
       {
         title: 'Design the game',
         editor: 'designer',
+        short: 'Start a project named TapTycoon, then add a coins label, a big tap button, an upgrade button, and a reset button.',
         body:
-          'New project: `TapTycoon`. Add:\n\n- A Label `CoinsLabel` (FontSize `32`, Text `Coins: 0`)\n- A big Button `TapButton` (Width **Fill parent**, Height `200` pixels)\n- A Button `UpgradeButton` (Text `Upgrade (costs 10)`)\n- A Button `ResetButton` (Text `Reset`)\n\n**Your choice:** pick the TapButton text and what your game collects (coins, cookies, gems...).',
-        simple:
-          'Make a project called TapTycoon. Add a label, one big tap button, an upgrade button, and a reset button. Choose what your game collects.',
+          'Add these parts:\n\n- A Label `CoinsLabel` (FontSize `32`, Text `Coins: 0`)\n- A big Button `TapButton` (Width **Fill parent**, Height `200` pixels)\n- A Button `UpgradeButton` (Text `Upgrade (costs 10)`)\n- A Button `ResetButton` (Text `Reset`)\n\n**Your choice:** pick the TapButton text and what your game collects (coins, cookies, gems...).',
         check: 'Test now: the tap button stretches across the whole phone screen.',
         newBlocks: [
           { name: 'Width: Fill parent', where: 'Properties panel → Width', what: 'Makes a part as wide as the space it is in.' },
@@ -394,18 +404,18 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Make the variables',
         editor: 'blocks',
+        short: 'Make two global variables: coins starts at 0 and perTap starts at 1.',
         body:
-          'Open the **Variables** drawer and drag out `initialize global name to` **twice**. Click the word `name` and rename them `coins` and `perTap`. Plug in number blocks (Math drawer): `coins` starts at `0` and `perTap` starts at `1`.\n\nThese blocks sit on their own, outside any event. They run when the app starts.',
-        simple: 'Make two variables: coins starts at 0, and perTap starts at 1. Keep them outside the event blocks.',
+          'Open the **Variables** drawer and drag out `initialize global name to` **twice**. Click the word `name` and rename them `coins` and `perTap`. Plug in number blocks (Math drawer): `coins` starts at `0` and `perTap` starts at `1`.\n\nThese blocks stay outside any event. They run when the app starts.',
         blocks: ['initialize global coins to: 0', 'initialize global perTap to: 1'],
         newBlocks: [{ name: 'initialize global', where: 'Variables drawer', what: 'Makes a variable and gives it a starting value.' }],
       },
       {
         title: 'Earn coins (fill the blank)',
         editor: 'blocks',
+        short: 'Build the tap handler: add perTap to coins, then show coins in the label. Fill the blank yourself.',
         body:
-          'When the player taps, the new number of coins is the **old** number plus `perTap`. Hover over the word `coins` in your initialize block to grab `get global coins` and `set global coins to`. Use the `+` block from the Math drawer.\n\n**Fill the blank** with the block that tells how many coins one tap is worth. Then show the result with **join** (Text drawer), which glues text and numbers together.',
-        simple: 'Each tap adds perTap to coins. Then show coins in the label. Fill the blank yourself.',
+          'The new number of coins is the **old** number plus `perTap`. Hover over the word `coins` in your initialize block to find `get global coins` and `set global coins to`. Use the `+` block from the Math drawer.\n\n**Fill the blank** with the block that tells how many coins one tap is worth. Then **join** (Text drawer) puts text and numbers together into one text.',
         blocks: [
           'when TapButton.Click do',
           '  set global coins to: (get global coins) + ___',
@@ -413,7 +423,7 @@ export const CORE_LESSONS: Lesson[] = [
         ],
         check: 'Test now: each tap adds 1 to the label: Coins: 1, Coins: 2, Coins: 3.',
         stuck: [
-          'Cannot find "get global coins"? Hover your mouse over the word coins in the initialize block, or open the Variables drawer and pick coins from the dropdown.',
+          'Cannot find "get global coins"? Hover over the word coins in the initialize block, or pick coins in the Variables drawer.',
           'The label does not change? Changing a variable does not change the screen. You need the set CoinsLabel.Text block too.',
         ],
         newBlocks: [
@@ -425,9 +435,9 @@ export const CORE_LESSONS: Lesson[] = [
         title: 'Buy an upgrade (fill the blanks)',
         editor: 'blocks',
         day: 2,
+        short: 'Build the upgrade handler: take away 10 coins and double perTap. Fill in the two numbers.',
         body:
-          'Upgrading costs 10 coins and doubles `perTap`. Fill the first blank with the number you take away. Fill the second blank with the number you multiply by. Use the `-` and `×` blocks from the Math drawer. (For now coins can go below zero. Next lesson you will fix that.)',
-        simple: 'Upgrade takes away 10 coins and doubles perTap. Fill in the two numbers.',
+          'Upgrading costs 10 coins and doubles `perTap`. Fill the first blank with the number you take away. Fill the second blank with the number you multiply by. Use the `-` and `×` blocks from the Math drawer.\n\nFor now, coins can go below zero. You will fix that in the next lesson.',
         blocks: [
           'when UpgradeButton.Click do',
           '  set global coins to: (get global coins) - ___',
@@ -439,24 +449,25 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Reset (words only)',
         editor: 'blocks',
+        short: 'Build the Reset handler with no picture: set both variables and the label back to their starting values.',
         body:
-          'Build this one without a picture: when **ResetButton** is clicked, set **both** variables back to their starting values, and set the label back to `Coins: 0`.',
-        simple: 'When Reset is tapped, put coins back to 0, perTap back to 1, and fix the label.',
+          'When **ResetButton** is clicked, set **both** variables back to their starting values. Then set the label back to `Coins: 0`.\n\nA variable keeps its value until a block changes it. So Reset must change each one.',
         check: 'Test now: tap a few times, upgrade, then Reset. The label says Coins: 0 and each tap adds 1 again.',
         stuck: ['Look at your initialize blocks. Reset uses the same starting numbers.'],
       },
       {
         title: 'Numbers vs. text experiment',
         editor: 'phone',
+        short: 'Change the starting value of coins to text, and find out which text breaks the math.',
         body:
-          'With your partner: change the starting value of `coins` from the number block `0` to a **text** block `"0"`. Does the game still work? (App Inventor turns `"0"` into a number when it can.) Now try a text block `"zero"` and tap. What error do you get? Change it back to the number `0`.\n\n**Takeaway:** math only works on things that can be numbers.',
-        simple: 'Try "0" and "zero" as the starting value. See which one breaks the math. Then change it back to the number 0.',
+          'With your partner, change the start of `coins` from the number `0` to a **text** block `"0"`. The game still works, because App Inventor turns `"0"` into a number. Now try the text `"zero"` and tap. Read the error. Then change it back to the number `0`.\n\nMath only works on values that can be numbers.',
         frames: ['When coins started as "zero", the app ___.', 'Math only works when ___.'],
       },
       {
         title: 'Remix, export, submit',
-        body: 'Do the **Remix** below. Then export your `.aia` (**Projects → Export selected project**) and upload it in Ship it.',
-        simple: 'Do the Remix. Export your project and upload it.',
+        short: 'Finish the Remix, then export your project and upload it in Ship it.',
+        body:
+          'Do the **Remix** below. Then export your `.aia` (**Projects → Export selected project**) and upload it in Ship it.',
       },
     ],
     remix: {
@@ -509,6 +520,10 @@ export const CORE_LESSONS: Lesson[] = [
         explain: 'Changing a variable does not change the screen. You must also set the label to show it.',
       },
     ],
+    reflect: [
+      { q: 'Where would a variable that counts be useful outside this lesson?', frame: 'A counter would help in … because …' },
+      { q: 'Why does the label need its own set block after the variable changes?', frame: 'The label needs a set block because …' },
+    ],
     checks: [
       { kind: 'block', type: 'global_declaration', label: 'Creates at least 2 global variables', min: 2 },
       { kind: 'block', type: 'lexical_variable_set', label: 'Sets a variable with "set global"', min: 2 },
@@ -531,6 +546,9 @@ export const CORE_LESSONS: Lesson[] = [
     concepts: ['if / else if / else', 'Comparison', 'Boolean logic', 'Random numbers'],
     periods: 3,
     xp: { quiz: 50, build: 100, bonus: 50 },
+    mission: 'Build a guessing game where the app judges every guess.',
+    bigQuestion: 'How does an app decide what to do next?',
+    talk: 'Apps make decisions all the time. Is the password right? Did the player win? Think of an app you use. What is one decision it makes, and what does it check?',
     project: {
       name: 'Guess My Number',
       description:
@@ -543,37 +561,37 @@ export const CORE_LESSONS: Lesson[] = [
       'Generate a random integer and store it in a variable',
     ],
     intro:
-      'Right now your apps do the same thing every time. Smart apps **decide**: Is the password right? Did the player win? Is the box empty? An **if** block asks a true-or-false question and only runs its blocks when the answer is true. Today your company builds a guessing game where the app judges every guess.',
+      'Right now your apps do the same thing every time. Smart apps **decide**. Is the password right? Did the player win? An **if** block asks a true-or-false question. It runs its blocks only when the answer is true. Today your company builds a guessing game.',
     vocab: [
-      { term: 'Conditional', def: 'Code that only runs if something is true. In App Inventor: the if block.' },
-      { term: 'Boolean', def: 'A value that is either true or false.' },
-      { term: 'Comparison', def: 'A block that compares two values (=, ≠, <, >, ≤, ≥) and gives true or false.' },
-      { term: 'Random integer', def: 'A whole number chosen by chance between two limits.' },
+      { term: 'Conditional', def: 'Code that only runs if something is true. In App Inventor: the if block.', icon: '🔀' },
+      { term: 'Boolean', def: 'A value that is either true or false.', icon: '✅' },
+      { term: 'Comparison', def: 'A block that compares two values (=, ≠, <, >, ≤, ≥) and gives true or false.', icon: '📏' },
+      { term: 'Random integer', def: 'A whole number chosen by chance between two limits.', icon: '🎲' },
     ],
     steps: [
       {
         title: 'Design the game',
         editor: 'designer',
+        short: 'Start a project named GuessMyNumber, then add two labels, a number text box, a Guess button, and a New Game button.',
         body:
-          'New project: `GuessMyNumber`. Add:\n\n- A Label `HintLabel` (Text `I am thinking of a number from 1 to 100...`)\n- A TextBox `GuessBox`. In Properties check **NumbersOnly** so the phone shows a number keyboard.\n- A Button `GuessButton` (Text `Guess!`)\n- A Label `CountLabel` (Text `Guesses: 0`)\n- A Button `NewGameButton` (Text `New Game`)',
-        simple: 'Make a project called GuessMyNumber. Add two labels, a text box for numbers, a Guess button, and a New Game button.',
+          'Add these parts:\n\n- A Label `HintLabel` (Text `I am thinking of a number from 1 to 100...`)\n- A TextBox `GuessBox`. In Properties check **NumbersOnly** so the phone shows a number keyboard.\n- A Button `GuessButton` (Text `Guess!`)\n- A Label `CountLabel` (Text `Guesses: 0`)\n- A Button `NewGameButton` (Text `New Game`)',
         check: 'Test now: tapping the text box on your phone opens a number keyboard.',
       },
       {
         title: 'Pick a secret number',
         editor: 'blocks',
+        short: 'Make two global variables: secret starts as a random number from 1 to 100 and guesses starts at 0.',
         body:
-          'Make two global variables: `secret` and `guesses`. Start `secret` with `random integer from 1 to 100` (Math drawer). Every time the app runs, it picks a new number.',
-        simple: 'Make two variables. secret starts as a random number from 1 to 100. guesses starts at 0.',
+          'Name the variables `secret` and `guesses`. Plug `random integer from 1 to 100` (Math drawer) into `secret`. Every time the app starts, it picks a new number. The player cannot see it.',
         blocks: ['initialize global secret to: random integer from 1 to 100', 'initialize global guesses to: 0'],
         newBlocks: [{ name: 'random integer from … to …', where: 'Math drawer', what: 'Picks a whole number by chance, like rolling a die.' }],
       },
       {
-        title: 'Build the if / else if / else (fill the blanks)',
+        title: 'Build the if (fill the blanks)',
         editor: 'blocks',
+        short: 'Build an if block with three parts: too low, too high, or the player wins. Fill the two blanks.',
         body:
-          'Drag an **if** block (Control drawer) into `when GuessButton.Click`. Click the small **blue gear** on the if block and drag **else if** and **else** into it so it has three parts.\n\nUse the Math compare block. It starts as `=`; use its dropdown to change it. **Fill the blanks:** the first blank is `<` (too low) and the second blank is `>` (too high).\n\nThe app checks from top to bottom and runs **only the first part that is true**.',
-        simple: 'Use an if block with three parts. If the guess is too small, say "Too low". If too big, say "Too high". Otherwise, the player wins.',
+          'Drag an **if** block (Control drawer) into `when GuessButton.Click`. Click its small **blue gear** and drag in **else if** and **else**, so it has three parts.\n\nUse the Math compare block. It starts as `=`. Change it with its dropdown. **Fill the blanks:** the first is `<` (too low) and the second is `>` (too high).\n\nThe app checks from top to bottom and runs **only the first part that is true**.',
         blocks: [
           'when GuessButton.Click do',
           '  set global guesses to: (get global guesses) + 1',
@@ -599,9 +617,9 @@ export const CORE_LESSONS: Lesson[] = [
         title: 'Start a new game (fill the blanks)',
         editor: 'blocks',
         day: 2,
+        short: 'Build the New Game handler: pick a new secret, set guesses to 0, and clear the screen. Fill the two blanks.',
         body:
-          'When **New Game** is tapped, pick a new secret number, set guesses back to 0, clear the box, and update both labels. **Fill the blanks:** the secret gets a new random number, and guesses goes back to its starting value.',
-        simple: 'New Game picks a new secret number, sets guesses to 0, and clears the screen.',
+          'When **New Game** is tapped, the game must start again. **Fill the blanks:** `secret` gets a new random number, and `guesses` goes back to its starting value. The other blocks clear the box and update both labels.',
         blocks: [
           'when NewGameButton.Click do',
           '  set global secret to: ___',
@@ -615,10 +633,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Check the input first',
         editor: 'blocks',
+        short: 'Add three checks before the guess: is the box empty, is it a number, is it from 1 to 100?',
         body:
-          'Tap **Guess!** with an empty box. The app shows an error, because you cannot compare *nothing* to a number. Fix it by checking the input **before** you compare:\n\n1. Is the box empty? Use **is empty** (Text drawer).\n2. Is it not a number? Use **is number?** (Math drawer) with **not** (Logic drawer).\n3. Is it below 1 or above 100? Use **or** (Logic drawer).\n4. Only then judge the guess.\n\nMove your old guessing blocks into the last **else**. Drag the top block of a stack and everything under it moves too.',
-        simple:
-          'An empty box breaks the app. Check first: Is it empty? Is it a number? Is it from 1 to 100? Only then check the guess.',
+          'Tap **Guess!** with an empty box. You get an error, because the app cannot compare *nothing* to a number. Check the input **before** you compare:\n\n1. Empty? Use **is empty** (Text drawer).\n2. Not a number? Use **is number?** (Math drawer) inside **not** (Logic drawer).\n3. Below 1 or above 100? Use **or** (Logic drawer).\n\nMove your old guessing blocks into the last **else**. Drag the top block, and the blocks under it move too.',
         blocks: [
           'when GuessButton.Click do',
           '  if is empty(GuessBox.Text)',
@@ -645,9 +662,9 @@ export const CORE_LESSONS: Lesson[] = [
         title: 'Play-test with your partner',
         editor: 'phone',
         day: 3,
+        short: 'Play the game with your partner and try guessing the middle number each time.',
         body:
-          'One partner plays while the other counts guesses. Try this plan: always guess the **middle** of the numbers that are left (50, then 25 or 75, and so on). Does it help? Then do the **Remix**, export your `.aia`, and submit it.',
-        simple: 'Play the game together. Try guessing the middle number each time. Then do the Remix and submit.',
+          'One partner plays while the other counts guesses. Always guess the **middle** of the numbers that are left: 50, then 25 or 75, and so on. Does it help? Then do the **Remix**, export your `.aia`, and submit it.',
         frames: ['Our best game took ___ guesses.', 'Guessing the middle helps because ___.'],
       },
     ],
@@ -674,14 +691,14 @@ export const CORE_LESSONS: Lesson[] = [
       },
       {
         q: 'The secret is 40. The player types 55 and taps Guess!. Using your blocks, what does HintLabel say?',
-        options: ['"Too low! Go higher."', '"Too high! Go lower."', '"🎉 You got it!"', '"Type a number first."'],
+        options: ['"Too low! Go higher."', '"Too high! Go lower."', '"You got it!"', '"Type a number first."'],
         answer: 1,
         explain: '55 is not empty, is a number, is between 1 and 100, and is greater than 40, so "Too high".',
       },
       {
         q: 'Which test is true ONLY when the age is from 13 to 18 (including both)?',
-        options: ['age ≥ 13 or age ≤ 18', 'age ≥ 13 and age ≤ 18', 'age = 13 and age = 18', 'age > 13 or age > 18'],
-        answer: 1,
+        options: ['age ≥ 13 or age ≤ 18', 'age = 13 and age = 18', 'age ≥ 13 and age ≤ 18', 'age > 13 or age > 18'],
+        answer: 2,
         explain: '"and" needs both parts true. With "or," any age at all would pass.',
       },
       {
@@ -695,6 +712,10 @@ export const CORE_LESSONS: Lesson[] = [
         answer: 1,
         explain: 'The if checks in order. If the box is empty, it shows a message and never reaches the < block.',
       },
+    ],
+    reflect: [
+      { q: 'Where in an app you use does the app check what you typed before it accepts it?', frame: 'In …, the app checks … before it …' },
+      { q: 'Why does the order of the checks in an if block matter?', frame: 'The order matters because …' },
     ],
     checks: [
       { kind: 'block', type: 'controls_if', label: 'Uses an if block' },
@@ -718,6 +739,9 @@ export const CORE_LESSONS: Lesson[] = [
     concepts: ['for each number loop', 'Clock timer', 'while loops', 'Counting down'],
     periods: 3,
     xp: { quiz: 50, build: 120, bonus: 50 },
+    mission: 'Build a rocket countdown with a timer and a times table with a loop.',
+    bigQuestion: 'When should an app repeat instantly, and when should it repeat over time?',
+    talk: 'Think of something that repeats on a phone, like a timer counting down or a long list of messages. Does it repeat slowly so you can watch, or all at once? How do you know?',
     project: {
       name: 'Rocket Countdown',
       description:
@@ -727,23 +751,23 @@ export const CORE_LESSONS: Lesson[] = [
       'Use a Clock component as a repeating event (a "timer loop")',
       'Turn a timer on and off with TimerEnabled and change its speed with TimerInterval',
       'Use "for each number from ... to ... by" to repeat blocks a set number of times',
-      'Explain when to use a timer vs. a loop, and why a while loop can freeze your app',
+      'Explain when to use a timer or a loop, and why some loops freeze the app',
     ],
     intro:
-      'Computers are great at doing something over and over. App Inventor has two ways to repeat. A **loop** repeats blocks *instantly*, all at once, like printing a times table. A **Clock timer** repeats *over time*, for example once every second, like a countdown. Today your company builds a mission control app that uses both.',
+      'Computers are good at repeating. App Inventor has two ways to repeat. A **loop** repeats blocks *instantly*, like printing a times table. A **Clock timer** repeats *over time*, like a countdown that changes once every second. Today your company builds a launch control app that uses both.',
     vocab: [
-      { term: 'Loop', def: 'Blocks that repeat. Each repeat is called an iteration.' },
-      { term: 'Clock', def: 'A non-visible component that fires a Timer event over and over.' },
-      { term: 'TimerInterval', def: 'How many milliseconds between Timer events. 1000 ms = 1 second.' },
-      { term: 'Infinite loop', def: 'A loop that never stops. It freezes the app.' },
+      { term: 'Loop', def: 'Blocks that repeat. Each repeat is called an iteration.', icon: '🔁' },
+      { term: 'Clock', def: 'A non-visible component that fires a Timer event over and over.', icon: '⏰' },
+      { term: 'TimerInterval', def: 'How many milliseconds between Timer events. 1000 ms = 1 second.', icon: '⌛' },
+      { term: 'Infinite loop', def: 'A loop that never stops. It freezes the app.', icon: '🥶' },
     ],
     steps: [
       {
         title: 'Design mission control',
         editor: 'designer',
+        short: 'Start a project named RocketCountdown, then add two labels, two buttons, and a Clock that is turned off.',
         body:
-          'New project: `RocketCountdown`. Add:\n\n- A Label `CountLabel` (FontSize `60`, Text `10`)\n- A Button `LaunchButton` (Text `🚀 Launch`)\n- A Button `TableButton` (Text `Show 7 times table`)\n- A Label `TableLabel` (Text empty)\n- **Sensors → Clock**. In its properties: uncheck **TimerEnabled** (so it does not start right away) and set **TimerInterval** to `1000`.',
-        simple: 'Make a project called RocketCountdown. Add a big number label, two buttons, a second label, and a Clock. Turn the Clock off and set it to 1000.',
+          'Add these parts:\n\n- A Label `CountLabel` (FontSize `60`, Text `10`)\n- A Button `LaunchButton` (Text `🚀 Launch`)\n- A Button `TableButton` (Text `Show 7 times table`)\n- A Label `TableLabel` (Text empty)\n- **Sensors → Clock**. In its properties, uncheck **TimerEnabled** so it does not start right away. Set **TimerInterval** to `1000`.',
         stuck: ['The Clock is in the Sensors drawer. It shows up under the phone screen because it has nothing to show.'],
         newBlocks: [
           { name: 'Clock', where: 'Palette → Sensors', what: 'Runs its Timer event again and again, every TimerInterval milliseconds.' },
@@ -752,9 +776,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Start the countdown',
         editor: 'blocks',
+        short: 'Make a variable named count that starts at 10, then make the Launch button turn the Clock on.',
         body:
-          'Make a global variable `count` starting at `10`. When Launch is clicked, reset `count` to 10, show it, and **turn the Clock on**.',
-        simple: 'Make a variable called count that starts at 10. The Launch button turns the Clock on.',
+          'Make a global variable `count` that starts at `10`. When Launch is clicked, set `count` back to 10 and show it. Then **turn the Clock on**: set `Clock1.TimerEnabled` to true.\n\nThe Clock does nothing until a block turns it on.',
         blocks: [
           'initialize global count to: 10',
           'when LaunchButton.Click do',
@@ -766,9 +790,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'The timer loop (fill the blanks)',
         editor: 'blocks',
+        short: 'Build the Timer handler: take 1 away from count each second and stop the Clock at 0. Fill the two blanks.',
         body:
-          '`when Clock1.Timer` runs **every 1000 milliseconds** while the timer is on. Each tick, subtract 1. When the count gets to 0, show liftoff and **turn the timer off**.\n\n**Fill the blanks:** the first blank is the number where the countdown ends. The second blank turns the timer off (Logic drawer).',
-        simple: 'Every second, take 1 away from count. When it reaches 0, say LIFTOFF and turn the Clock off.',
+          '`when Clock1.Timer` runs **every 1000 milliseconds** while the timer is on. Each time, subtract 1. When the count reaches 0, show liftoff and **turn the timer off**.\n\n**Fill the blanks:** the first blank is the number where the countdown ends. The second blank turns the timer off (Logic drawer).',
         blocks: [
           'when Clock1.Timer do',
           '  set global count to: (get global count) - 1',
@@ -787,9 +811,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Abort button (words only)',
         editor: 'blocks',
+        short: 'Add an Abort button with no picture: it stops the Clock and shows Mission aborted.',
         body:
-          'Build this without a picture. Add a Button `AbortButton` (Text `Abort`). When it is clicked, **turn the Clock off** and set CountLabel to `Mission aborted`.',
-        simple: 'Add an Abort button. When it is tapped, stop the Clock and show "Mission aborted".',
+          'Add a Button `AbortButton` (Text `Abort`). When it is clicked, **turn the Clock off** and set CountLabel to `Mission aborted`.\n\nA timer keeps running until a block turns it off.',
         check: 'Test now: tap Launch, then Abort at 5. The numbers stop and the label says Mission aborted.',
         stuck: ['You already used the block that turns the Clock off. Find it in your Timer handler.'],
       },
@@ -797,9 +821,9 @@ export const CORE_LESSONS: Lesson[] = [
         title: 'A for loop: the times table',
         editor: 'blocks',
         day: 2,
+        short: 'Build a for each number loop that adds one line of the 7 times table to the label, 10 times.',
         body:
-          'Now repeat *instantly*. Drag out **for each number from 1 to 5 by 1** (Control drawer) and change `to` to `10`. The loop gives you a variable called `number`: 1, then 2, then 3, up to 10.\n\nWe start the label empty and **add one line each time around the loop**. The `\\n` text means "new line."\n\nThis **join** needs 6 pieces. Click the **blue gear** on the join block and drag more `string` pieces into it.',
-        simple: 'A for loop repeats 10 times, very fast. Each time, add one line of the 7 times table to the label.',
+          'Now repeat *instantly*. Drag out **for each number from 1 to 5 by 1** (Control drawer) and change `to` to `10`. The loop gives you a variable called `number`: 1, then 2, up to 10.\n\nThe label starts empty. Each time around, the loop **adds one line**. The text `\\n` means "new line."\n\nThis **join** needs 6 pieces. Click its **blue gear** and drag in more `string` pieces.',
         blocks: [
           'when TableButton.Click do',
           '  set TableLabel.Text to: ""',
@@ -819,18 +843,18 @@ export const CORE_LESSONS: Lesson[] = [
       },
       {
         title: 'Timer or loop?',
+        short: 'Explain to your partner why the countdown needs a Clock and the times table needs a loop.',
         body:
-          'Talk with your partner:\n\n- Why can we **not** use a for loop for the countdown? (It would finish all 10 steps in a split second, so you would only see the last one.)\n- App Inventor also has a **while** loop. It repeats as long as a test is true. If the test never becomes false, the app **freezes**. That is an *infinite loop*. Use a Clock for anything that waits, and loops for quick calculations.',
-        simple: 'Loops are fast. Clocks wait between steps. A while loop that never ends freezes the app.',
+          '- A for loop finishes all 10 steps in less than a second. You would only see the last number, so the countdown needs a Clock.\n- App Inventor also has a **while** loop. It repeats as long as a test is true.\n- If the test never becomes false, the app **freezes**. That is an *infinite loop*.\n\nUse a Clock for anything that waits. Use loops for quick calculations.',
         frames: ['We used a Clock for the countdown because ___.', 'A for loop is better for ___ because ___.'],
       },
       {
         title: 'Test, remix, submit',
         editor: 'phone',
         day: 3,
+        short: 'Change TimerInterval to 500 and launch the rocket, then finish the Remix and submit.',
         body:
-          'Launch the rocket. Change **TimerInterval** to `500`. What happens? Then do the **Remix**, export your `.aia`, and submit it.',
-        simple: 'Try TimerInterval 500. Then do the Remix and submit.',
+          'Launch the rocket first. Then set **TimerInterval** to `500` in the Designer and launch again. A smaller interval means less time between Timer events. Then do the **Remix**, export your `.aia`, and submit it.',
         check: 'Test now: with 500, the countdown goes twice as fast.',
       },
     ],
@@ -846,7 +870,7 @@ export const CORE_LESSONS: Lesson[] = [
     challenge: {
       title: 'Bonus: Mission customization',
       body:
-        'Add a TextBox where the user picks which times table to show, and use it in your loop instead of 7. Then make the countdown dramatic: in the last 3 seconds, change the label **TextColor** to red and make its **FontSize** bigger.',
+        'Add a TextBox where the user picks which times table to show, and use it in your loop instead of 7. Then make the end exciting: in the last 3 seconds, change the label **TextColor** to red and make its **FontSize** bigger.',
     },
     quiz: [
       {
@@ -870,7 +894,7 @@ export const CORE_LESSONS: Lesson[] = [
         q: 'Label1.Text starts as "". The blocks are: for each number from 1 to 3 by 1 → set Label1.Text to join(Label1.Text, get number). What does the label show after the loop?',
         options: ['"3"', '"123"', '"321"', '"6"'],
         answer: 1,
-        explain: 'Each time around, the new number is glued to the end: "1", then "12", then "123".',
+        explain: 'Each time around, the new number is added to the end: "1", then "12", then "123".',
       },
       {
         q: 'Why is a while loop whose test is always true dangerous?',
@@ -878,6 +902,10 @@ export const CORE_LESSONS: Lesson[] = [
         answer: 1,
         explain: 'That is an infinite loop. The app is stuck repeating and cannot respond to the user.',
       },
+    ],
+    reflect: [
+      { q: 'Where does something repeat on a timer, in an app you use?', frame: 'In …, a timer repeats … every …' },
+      { q: 'Why would a for loop not work for the countdown?', frame: 'A for loop would not work because …' },
     ],
     checks: [
       { kind: 'component', type: 'Clock', label: 'Has a Clock component' },
@@ -900,6 +928,9 @@ export const CORE_LESSONS: Lesson[] = [
     concepts: ['Lists', 'Index', 'Random item', 'for each item', 'ListView'],
     periods: 3,
     xp: { quiz: 50, build: 120, bonus: 50 },
+    mission: 'Build a Decision Maker that stores options in a list and picks one.',
+    bigQuestion: 'How can one variable hold many things at once?',
+    talk: 'Many apps show lists: messages, photos, songs, contacts. Pick one app you use. What list does it keep, and what can you do to that list?',
     project: {
       name: 'Decision Maker',
       description:
@@ -908,25 +939,24 @@ export const CORE_LESSONS: Lesson[] = [
     objectives: [
       'Make a list with "make a list" and store it in a variable',
       'Add items, count items, and pick a random item',
-      'Understand that list positions (indexes) start at 1 in App Inventor',
-      'Loop through every item with "for each item in list"',
+      'Loop through every item, knowing that list positions (indexes) start at 1',
       'Show a list on screen with a ListView and arrange parts side by side',
     ],
     intro:
-      'A variable holds one thing. But what about a playlist, a leaderboard, or a to-do list? A **list** holds many values in order, inside one variable. Many real apps are built on lists: your messages, your photos, your contacts. Today your company builds a Decision Maker that stores options in a list and picks one.',
+      'A variable holds one thing. A playlist, a leaderboard, or a to-do list needs more. A **list** holds many values in order, inside one variable. Your messages, photos, and contacts are all lists. Today your company builds a Decision Maker that stores options in a list and picks one.',
     vocab: [
-      { term: 'List', def: 'An ordered group of values stored in one variable.' },
-      { term: 'Item', def: 'One value inside a list.' },
-      { term: 'Index', def: 'The position of an item. In App Inventor the first item is index 1.' },
-      { term: 'ListView', def: 'A component that shows a list on the screen as rows.' },
+      { term: 'List', def: 'An ordered group of values stored in one variable.', icon: '📋' },
+      { term: 'Item', def: 'One value inside a list.', icon: '🔹' },
+      { term: 'Index', def: 'The position of an item. In App Inventor the first item is index 1.', icon: '🔢' },
+      { term: 'ListView', def: 'A component that shows a list on the screen as rows.', icon: '📱' },
     ],
     steps: [
       {
         title: 'Design the app',
         editor: 'designer',
+        short: 'Start a project named DecisionMaker, then put a text box and an Add button side by side in a HorizontalArrangement.',
         body:
-          'New project: `DecisionMaker`. **Your choice:** what will your app decide? (food, games, songs, chores...)\n\nAdd a **HorizontalArrangement** (Layout drawer) and set its Width to **Fill parent**. Inside it, put a TextBox `OptionBox` and a Button `AddButton` (Text `Add`). Below it add:\n\n- A Button `DecideButton` (Text `🎲 Decide for me!`)\n- A Label `ResultLabel` (FontSize `24`) and a Label `CountLabel`\n- A **ListView** `OptionsView` (User Interface drawer)\n- A Button `ClearButton` (Text `Clear all`)',
-        simple: 'Make a project called DecisionMaker. Put a text box and an Add button side by side in a HorizontalArrangement. Add a Decide button, two labels, a ListView, and a Clear button.',
+          '**Your choice:** what will your app decide? Food, games, songs, chores...\n\nAdd a **HorizontalArrangement** (Layout drawer) with Width **Fill parent**. Put a TextBox `OptionBox` and a Button `AddButton` (Text `Add`) inside it. Below it add:\n\n- A Button `DecideButton` (Text `🎲 Decide for me!`)\n- A Label `ResultLabel` (FontSize `24`) and a Label `CountLabel`\n- A **ListView** `OptionsView` (User Interface drawer)\n- A Button `ClearButton` (Text `Clear all`)',
         check: 'Test now: the text box and the Add button sit next to each other in one row.',
         stuck: ['To put parts inside an arrangement, drop them onto the arrangement box itself, not below it.'],
         newBlocks: [
@@ -938,18 +968,18 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Make a list variable',
         editor: 'blocks',
+        short: 'Make a global variable named options and fill it with a list of two or three choices.',
         body:
-          'Make `initialize global options to` and plug in **make a list** from the **Lists** drawer. Click its blue gear to add slots, and add two or three starter options of your own so the app works right away.',
-        simple: 'Make a variable called options. Put a list of two or three of your own choices in it.',
+          'Make `initialize global options to` and plug in **make a list** from the **Lists** drawer. Click its blue gear to add slots. Add two or three starter options of your own, so the app works right away for your customers.',
         blocks: ['initialize global options to: make a list("Pizza", "Tacos", "Sushi")'],
         newBlocks: [{ name: 'make a list', where: 'Lists drawer (blue gear adds slots)', what: 'Builds a list from the pieces you plug in.' }],
       },
       {
         title: 'Show the list',
         editor: 'blocks',
+        short: 'Build a Screen1.Initialize handler that shows the list in the ListView and counts the items.',
         body:
-          'When the app opens, set the ListView\'s **Elements** to the list. Show how many items there are with **length of list**.',
-        simple: 'When the app opens, show the list in the ListView and show how many items it has.',
+          'When the app opens, set the **Elements** of the ListView to your list. The ListView shows one row for each item.\n\n**length of list** tells how many items there are. Use **join** to show that number with the word `options`.',
         blocks: [
           'when Screen1.Initialize do',
           '  set OptionsView.Elements to: get global options',
@@ -962,9 +992,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Add items (fill the blanks)',
         editor: 'blocks',
+        short: 'Build the Add handler: if the box is not empty, add its text to the list. Fill the two blanks.',
         body:
-          'Use **add items to list**. Only add the option if the TextBox is **not empty** (you learned this in Conditionals). **Fill the blanks:** the first blank is the list to add to, the second is the text the user typed.\n\nThen clear the box and show the list again with the **same two blocks** you used in Screen1.Initialize. Build those two lines yourself.',
-        simple: 'If the box is not empty, add its text to the list. Then clear the box and show the list again.',
+          'Use **add items to list**. Add the option only if the TextBox is **not empty**, as you learned in Conditionals. **Fill the blanks:** the first is the list to add to. The second is the text the user typed.\n\nThen clear the box and show the list again. Use the **same two blocks** from Screen1.Initialize. Build those two lines yourself.',
         blocks: [
           'when AddButton.Click do',
           '  if not(is empty(OptionBox.Text))',
@@ -981,9 +1011,9 @@ export const CORE_LESSONS: Lesson[] = [
         title: 'Pick one at random (fill the blank)',
         editor: 'blocks',
         day: 2,
+        short: 'Build the Decide handler: show a random item, but check first that the list is not empty. Fill the blank.',
         body:
-          'The **pick a random item** block does the work. But if the list is empty, it causes an error, so check the length first. **Fill the blank** with the number that means "no items".',
-        simple: 'If the list has no items, ask the user to add some. Otherwise, show a random item.',
+          '**pick a random item** gives back one item chosen by chance. If the list is empty, it causes an error. So check the length first. **Fill the blank** with the number that means "no items".',
         blocks: [
           'when DecideButton.Click do',
           '  if length of list(get global options) = ___',
@@ -997,9 +1027,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Loop through the list',
         editor: 'blocks',
+        short: 'Build the Clear handler: use a for each item loop to show every item, then empty the list.',
         body:
-          '**for each item in list** runs its blocks once for every item. Use it to make the Clear button announce what is being removed. Then empty the list with **create empty list** and show it again.\n\nAlso try **select list item** with index `1`. Which option do you get?',
-        simple: 'Clear all shows each item it removes, using a loop. Then it makes the list empty.',
+          '**for each item in list** runs its blocks once for every item. Here it adds each item to the label, so the user sees what is removed. Then **create empty list** empties the list, and you show it again.\n\nAlso try **select list item** with index `1`. Which option do you get?',
         blocks: [
           'when ClearButton.Click do',
           '  set ResultLabel.Text to: "Removed: "',
@@ -1019,9 +1049,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'Undo button (words only)',
         editor: 'blocks',
+        short: 'Add an Undo button with no picture: it removes the last item if the list is not empty.',
         body:
-          'Build this without a picture. Add a Button `UndoButton`. When it is clicked, **if the list is not empty**, remove the **last** item and show the list again. The last item\'s index is the length of the list.',
-        simple: 'Undo takes away the last option. Check that the list is not empty first.',
+          'Add a Button `UndoButton`. When it is clicked, **if the list is not empty**, remove the **last** item and show the list again. The index of the last item is the same as the length of the list.',
         check: 'Test now: add two options, then tap Undo. Only the newest one disappears.',
         stuck: ['Use "remove list item" from the Lists drawer. Plug "length of list" into its index.'],
         newBlocks: [{ name: 'remove list item', where: 'Lists drawer', what: 'Takes out the item at a position.' }],
@@ -1030,9 +1060,9 @@ export const CORE_LESSONS: Lesson[] = [
         title: 'Test, remix, submit',
         editor: 'phone',
         day: 3,
+        short: 'Test every button, including Decide with an empty list, then finish the Remix and submit.',
         body:
-          'Add your own options and let the app decide. Tap Decide with an empty list to check your guard. Then do the **Remix**, export your `.aia`, and submit it.',
-        simple: 'Test everything, including an empty list. Do the Remix. Export and submit.',
+          'Add your own options and let the app decide. Tap Decide with an empty list to test your check. Then do the **Remix**, export your `.aia`, and submit it.',
       },
     ],
     remix: {
@@ -1080,6 +1110,10 @@ export const CORE_LESSONS: Lesson[] = [
         explain: 'Once for every item in the list.',
       },
     ],
+    reflect: [
+      { q: 'Where is there a list that you add to or remove from, in an app you use?', frame: 'In …, the list of … changes when I …' },
+      { q: 'Why must you set the ListView Elements again after the list changes?', frame: 'I must set Elements again because …' },
+    ],
     checks: [
       { kind: 'anyBlock', types: ['lists_create_with'], label: 'Makes a list' },
       { kind: 'block', type: 'lists_add_items', label: 'Adds items to a list' },
@@ -1102,6 +1136,9 @@ export const CORE_LESSONS: Lesson[] = [
     concepts: ['Procedures', 'Parameters', 'Return values', 'DRY code'],
     periods: 3,
     xp: { quiz: 50, build: 120, bonus: 50 },
+    mission: 'Build a Tip Splitter where three buttons share one procedure.',
+    bigQuestion: 'Why build a block once instead of copying it many times?',
+    talk: 'Imagine you copied the same ten blocks into five buttons. Then you find a mistake. What do you have to do now? How could you avoid that work?',
     project: {
       name: 'Tip Splitter',
       description:
@@ -1111,33 +1148,32 @@ export const CORE_LESSONS: Lesson[] = [
       'Define a procedure with "to procedure do" and call it from several events',
       'Give a procedure parameters so it can work with different values',
       'Write a "to procedure result" that calculates and returns a value',
-      'Use a local variable and format numbers as money',
-      'Explain DRY ("Don\'t Repeat Yourself") and why it makes code easier to fix',
+      'Use a local variable, format numbers as money, and explain DRY (Don\'t Repeat Yourself)',
     ],
     intro:
-      'Look back at your Decision Maker: the same "show the list" blocks appear three times. If you wanted to change them, you would have to fix all three, and you might miss one. A **procedure** is your own custom block: you build it once, give it a name, and use it as many times as you like. Programmers follow a rule called **DRY: Don\'t Repeat Yourself.** Today your company builds a Tip Splitter where three buttons share one procedure.',
+      'In your Decision Maker, the same "show the list" blocks appear three times. One change means three fixes. A **procedure** is your own block. You build it once and use it many times. Programmers call this **DRY: Don\'t Repeat Yourself.** Today your company builds a Tip Splitter.',
     vocab: [
-      { term: 'Procedure', def: 'A named group of blocks that you define once and call (use) many times.' },
-      { term: 'Call', def: 'To run a procedure from somewhere else in your code.' },
-      { term: 'Parameter', def: 'An input to a procedure, like the tip percent, so it can work with different values.' },
-      { term: 'Return value', def: 'The answer a "procedure result" sends back to where it was called.' },
-      { term: 'Local variable', def: 'A variable that only exists inside one block, like a scratch pad.' },
+      { term: 'Procedure', def: 'A named group of blocks that you define once and call (use) many times.', icon: '🧩' },
+      { term: 'Call', def: 'To run a procedure from somewhere else in your code.', icon: '📞' },
+      { term: 'Parameter', def: 'An input to a procedure, like the tip percent, so it works with different values.', icon: '📥' },
+      { term: 'Return value', def: 'The answer a "procedure result" sends back to where it was called.', icon: '📤' },
+      { term: 'Local variable', def: 'A variable that exists only inside one block.', icon: '📝' },
     ],
     steps: [
       {
         title: 'Design the calculator',
         editor: 'designer',
+        short: 'Start a project named TipSplitter, then add two number boxes, three tip buttons in a row, and three labels.',
         body:
-          'New project: `TipSplitter`. Add:\n\n- TextBox `BillBox` (Hint `Bill amount`, **NumbersOnly** checked)\n- TextBox `PeopleBox` (Hint `Number of people`, **NumbersOnly** checked, Text `1`)\n- A **HorizontalArrangement** with three Buttons: `Tip15Button`, `Tip18Button`, `Tip20Button` (Text `15%`, `18%`, `20%`)\n- Labels `TipLabel`, `TotalLabel`, `EachLabel`',
-        simple: 'Make a project called TipSplitter. Add two number boxes, three tip buttons in a row, and three labels.',
+          'Add these parts:\n\n- TextBox `BillBox` (Hint `Bill amount`, **NumbersOnly** checked)\n- TextBox `PeopleBox` (Hint `Number of people`, **NumbersOnly** checked, Text `1`)\n- A **HorizontalArrangement** with three Buttons: `Tip15Button`, `Tip18Button`, `Tip20Button` (Text `15%`, `18%`, `20%`)\n- Labels `TipLabel`, `TotalLabel`, `EachLabel`',
         check: 'Test now: the three tip buttons sit side by side in one row.',
       },
       {
         title: 'The long way (try it first!)',
         editor: 'blocks',
+        short: 'Build only the 15% button the long way, so you can see the problem with copying.',
         body:
-          'Build just the 15% button the "long way" so you can see the problem. Imagine copying this for 18% and 20% and changing three numbers each time. If you find a mistake later, you must fix it in three places.',
-        simple: 'Build the 15% button the long way. Notice how much you would have to copy for the other buttons.',
+          'These blocks do the tip math three times. Now think about copying them for 18% and 20%, and changing three numbers each time. If you find a mistake later, you must fix it in three places. That is why programmers use procedures.',
         blocks: [
           'when Tip15Button.Click do',
           '  set TipLabel.Text to: join("Tip: $", BillBox.Text × 0.15)',
@@ -1147,12 +1183,12 @@ export const CORE_LESSONS: Lesson[] = [
         check: 'Test now: bill 40, people 4, tap 15%. Tip shows 6, Total 46, Each 11.5.',
       },
       {
-        title: 'A procedure that returns a value (fill the blank)',
+        title: 'Return a value (fill the blank)',
         editor: 'blocks',
         day: 2,
+        short: 'Build a procedure named calcTip that takes a bill and a percent and gives back the tip. Fill the blank.',
         body:
-          'Delete those blocks. Open the **Procedures** drawer and drag out **to procedure result**. Rename it `calcTip`. Click its blue gear and add two inputs (parameters): `bill` and `percent`. It **returns** the tip.\n\nBuild the math in this order: first multiply `bill × percent`, then put that whole block into the left side of a `/` block with `100` on the right. **Fill the blank** with the second parameter.',
-        simple: 'Make your own block called calcTip. It takes a bill and a percent and gives back the tip: bill times percent, divided by 100.',
+          'Delete those blocks. Open the **Procedures** drawer and drag out **to procedure result**. Rename it `calcTip`. Click its blue gear and add two inputs (**parameters**): `bill` and `percent`. It **returns** the tip.\n\nBuild the math in this order. First multiply `bill × percent`. Then put that whole block into the left side of a `/` block, with `100` on the right. **Fill the blank** with the second parameter.',
         blocks: ['to calcTip(bill, percent) result', '  (get bill × ___) / 100'],
         stuck: [
           'Cannot find "get bill"? Hover your mouse over the word bill on the procedure block.',
@@ -1166,9 +1202,9 @@ export const CORE_LESSONS: Lesson[] = [
       {
         title: 'A procedure that does something',
         editor: 'blocks',
+        short: 'Build a procedure named showResults that works out the tip once and shows tip, total, and each share.',
         body:
-          'Drag out **to procedure do**, name it `showResults`, and give it one parameter, `percent`.\n\nInside it, use **initialize local name to … in** (Variables drawer). A **local variable** is a scratch pad that only exists inside this block. Name it `tip` and set it to `call calcTip`. Put the three label blocks in its **in** section.\n\n**format as decimal** (Math drawer) shows a number with 2 places after the dot, like money.',
-        simple: 'Make showResults. It works out the tip once, saves it in a local variable, and shows tip, total, and each person\'s share.',
+          'Drag out **to procedure do**, name it `showResults`, and give it one parameter, `percent`.\n\nInside it, use **initialize local name to … in** (Variables drawer). A **local variable** exists only inside this block. Name it `tip` and set it to `call calcTip`. Put the three label blocks in its **in** section.\n\n**format as decimal** (Math drawer) shows a number with 2 places after the dot, like money.',
         blocks: [
           'to showResults(percent) do',
           '  initialize local tip to: call calcTip(BillBox.Text, get percent)',
@@ -1188,11 +1224,11 @@ export const CORE_LESSONS: Lesson[] = [
         ],
       },
       {
-        title: 'Call it from every button (words only for two)',
+        title: 'Call it from every button',
         editor: 'blocks',
+        short: 'Build a Click handler with one block for each tip button: call showResults with its own percent.',
         body:
-          'Now each button is **one line**. Find `call showResults` at the bottom of the Procedures drawer. The 15% button is shown. Build the **18% and 20%** buttons yourself.',
-        simple: 'Each tip button now needs only one block: call showResults with its percent. Build 18% and 20% yourself.',
+          'Find `call showResults` at the bottom of the Procedures drawer. The 15% button is shown. Build the **18% and 20%** buttons yourself, with no picture. Each button sends a different number to the same procedure.',
         blocks: ['when Tip15Button.Click do', '  call showResults(percent: 15)'],
         check: 'Test now: bill 40, people 4, tap 20%. You see Tip: $8.00, Total: $48.00, Each: $12.00.',
         stuck: ['Do not see call showResults? Make sure your "to showResults" block has no red error mark.'],
@@ -1201,9 +1237,9 @@ export const CORE_LESSONS: Lesson[] = [
         title: 'Fix it in one place',
         editor: 'blocks',
         day: 3,
+        short: 'Add one if block inside showResults that shows a message when a box is empty.',
         body:
-          'Tap a tip button with an empty bill box. Error! Add input checking **in one place**: inside `showResults`, wrap everything in an **if**. If `BillBox` is empty or `PeopleBox` is empty or `PeopleBox.Text ≤ 0`, show `Fill in both boxes` in TipLabel. Otherwise, do the math. All three buttons get the fix at once.',
-        simple: 'Add one if block inside showResults. If a box is empty, show a message. Every button is fixed at the same time.',
+          'Tap a tip button with an empty bill box. You get an error. Fix it **in one place**: inside `showResults`, put everything in an **if**. If `BillBox` is empty, or `PeopleBox` is empty, or `PeopleBox.Text ≤ 0`, show `Fill in both boxes` in TipLabel. Otherwise, do the math. All three buttons get the fix at once.',
         blocks: [
           'to showResults(percent) do',
           '  if is empty(BillBox.Text) or is empty(PeopleBox.Text) or ___',
@@ -1216,8 +1252,9 @@ export const CORE_LESSONS: Lesson[] = [
       },
       {
         title: 'Remix and submit',
-        body: 'Do the **Remix** below. Then export your `.aia` and submit it.',
-        simple: 'Do the Remix. Export and submit.',
+        short: 'Finish the Remix, then export your project and submit it.',
+        body:
+          'Do the **Remix** below. Then export your `.aia` and upload it in Ship it.',
       },
     ],
     remix: {
@@ -1259,6 +1296,10 @@ export const CORE_LESSONS: Lesson[] = [
         answer: 1,
         explain: 'That is DRY: the math lives in one procedure, so one fix updates every button.',
       },
+    ],
+    reflect: [
+      { q: 'Where would one shared procedure save you work outside this lesson, in an older app of yours?', frame: 'A procedure would help in … because …' },
+      { q: 'Why is a mistake easier to fix when the math is in one procedure?', frame: 'It is easier to fix because …' },
     ],
     checks: [
       { kind: 'block', type: 'procedures_defreturn', label: 'Defines a procedure that returns a result' },

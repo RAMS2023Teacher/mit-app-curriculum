@@ -6,8 +6,8 @@ const path = require('path')
 const crypto = require('crypto')
 
 function createMock({ owner = 'teacher@holliston.k12.ma.us' } = {}) {
-  const fail = { open: 0, props: 0, names: 0, cell: 0, write: 0, append: 0, lock: 0, copy: 0, fetch: 0 }
-  const count = { creates: 0, opens: 0, nameReads: 0, cellReads: 0, spanReads: 0, writes: 0, appends: 0, deletes: 0, fetches: 0 }
+  const fail = { open: 0, props: 0, names: 0, cell: 0, write: 0, append: 0, lock: 0, copy: 0, fetch: 0, translate: 0 }
+  const count = { creates: 0, opens: 0, nameReads: 0, cellReads: 0, spanReads: 0, writes: 0, appends: 0, deletes: 0, fetches: 0, translations: 0 }
   const state = { email: '', today: '2026-11-19', spreadsheets: {}, props: {}, cache: new Map(), nextId: 1, offset: 0 }
   const maybeFail = (k, what) => {
     if (fail[k] > 0) {
@@ -59,6 +59,7 @@ function createMock({ owner = 'teacher@holliston.k12.ma.us' } = {}) {
     getAll: (keys) => Object.fromEntries(keys.filter(live).map((k) => [k, state.cache.get(k).v])),
     putAll: (o, ttl) => { for (const k in o) cacheApi.put(k, o[k], ttl) },
     remove: (k) => { state.cache.delete(k) },
+    removeAll: (keys) => { keys.forEach((k) => state.cache.delete(k)) },
   }
   const ctx = {
     console: { error() {}, log() {} },
@@ -69,6 +70,7 @@ function createMock({ owner = 'teacher@holliston.k12.ma.us' } = {}) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => { maybeFail('props', 'properties'); return state.props[k] ?? null }, setProperty: (k, v) => { state.props[k] = String(v) } }) },
     LockService: { getScriptLock: () => ({ waitLock() { maybeFail('lock', 'Lock timeout'); }, releaseLock() {} }) },
     CacheService: { getScriptCache: () => cacheApi },
+    LanguageApp: { translate: (t, from, to) => { maybeFail('translate', 'translate'); count.translations++; return '[' + to + '] ' + t } },
     UrlFetchApp: {
       fetch: (url) => {
         maybeFail('fetch', 'fetch')
@@ -78,6 +80,10 @@ function createMock({ owner = 'teacher@holliston.k12.ma.us' } = {}) {
       },
     },
     Session: { getActiveUser: () => ({ getEmail: () => state.email }), getEffectiveUser: () => ({ getEmail: () => owner }), getScriptTimeZone: () => 'America/New_York' },
+    HtmlService: {
+      XFrameOptionsMode: { ALLOWALL: 'ALLOWALL' },
+      createHtmlOutput: (html) => { const o = { getContent: () => html, setTitle: () => o, setFaviconUrl: () => o, addMetaTag: () => o, setXFrameOptionsMode: () => o }; return o },
+    },
     ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/a/macros/holliston.k12.ma.us/s/XYZ/exec' }) },
     Utilities: {
       sleep() {},
@@ -108,6 +114,48 @@ function createMock({ owner = 'teacher@holliston.k12.ma.us' } = {}) {
     clearCache() { state.cache.clear() },
     /** Move the server's clock (and cache expiry) forward. */
     advance(ms) { state.offset += ms },
+    /** The page as doGet() serves it, and the window.__BOOT it carries, when opened by `email`. */
+    page(email) {
+      state.email = email
+      const html = ctx.doGet().getContent()
+      const hit = /<script>window\.__BOOT=([\s\S]*?)<\/script>/.exec(html)
+      return { html, boot: hit ? JSON.parse(hit[1]) : null }
+    },
+    /**
+     * Switch on a small pretend Google Classroom (the `Classroom` advanced service). Returns its state:
+     * { students, coursework: { id: {...} }, submissions: [], patches: [], calls, fail } so tests can look and change things.
+     * `fail.<name>` makes the next that-many calls of create / patch / get throw.
+     */
+    useClassroom({ students = [], course = { id: 'c1', name: 'Digital Literacy & CS', section: 'Period 3' } } = {}) {
+      const cr = { course, students, coursework: {}, submissions: [], patches: [], topics: 0, calls: 0, fail: { create: 0, patch: 0, get: 0 } }
+      const hit = (k) => { cr.calls++; if (k && cr.fail[k] > 0) { cr.fail[k]--; throw new Error('Classroom error: ' + k) } }
+      const work = (id) => { const w = cr.coursework[id]; if (!w) throw new Error('Requested entity was not found.'); return w }
+      ctx.Classroom = {
+        Courses: {
+          list: () => { hit(); return { courses: [cr.course] } },
+          get: (id) => { hit(); return { ...cr.course, id } },
+          Students: { list: () => { hit(); return { students: cr.students } } },
+          Topics: { create: () => { hit(); cr.topics++; return { topicId: 't' + cr.topics } } },
+          CourseWork: {
+            create: (res) => { hit('create'); const id = 'cw' + (Object.keys(cr.coursework).length + 1); cr.coursework[id] = { ...JSON.parse(JSON.stringify(res)), id, alternateLink: 'https://classroom.google.com/c/x/a/' + id }; return cr.coursework[id] },
+            get: (courseId, id) => { hit('get'); return JSON.parse(JSON.stringify(work(id))) },
+            list: () => { hit(); return { courseWork: Object.values(cr.coursework) } },
+            patch: (res, courseId, id, opts) => {
+              hit('patch')
+              const w = work(id)
+              cr.patches.push({ id, body: JSON.parse(JSON.stringify(res)), mask: opts && opts.updateMask })
+              for (const k of String((opts && opts.updateMask) || '').split(',')) { if (res[k] === undefined) delete w[k]; else w[k] = JSON.parse(JSON.stringify(res[k])) }
+              return w
+            },
+            StudentSubmissions: {
+              list: (courseId, cwId) => { hit(); return { studentSubmissions: cr.submissions.filter((x) => cwId === '-' || x.courseWorkId === cwId) } },
+              patch: (res, courseId, cwId, subId) => { hit(); const sub = cr.submissions.find((x) => x.id === subId); if (!sub) throw new Error('Requested entity was not found.'); Object.assign(sub, res); return sub },
+            },
+          },
+        },
+      }
+      return cr
+    },
   }
   return mock
 }

@@ -15,7 +15,6 @@ import { APP_INVENTOR_URL } from '../components/Layout'
 import { ask } from '../components/confirm'
 import { DevicesBox, IdeasAndPlan, RemixView, StepView } from '../components/LessonParts'
 import { SpeakButton } from '../components/Speak'
-import { usePref } from '../lib/prefs'
 import { withXp } from '../lib/xp'
 import { LockedButton } from '../components/LockedButton'
 import { HelpBox } from '../components/HelpBox'
@@ -64,7 +63,6 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
   const company = classId ? data.myCompany : null
   const progress = company ? data.progress.get(company.id)?.lessons[lesson.id] : undefined
   const [stage, setStage] = useState<Stage | null>(null)
-  const [simple, setSimple] = usePref('simple', false)
   const [stepAt, setStepAt] = useState(0)
   // Personal XP: only for a student working in their own class.
   const player = usePlayer(company ? classId : undefined)
@@ -144,11 +142,6 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
       )}
 
       <StagePath current={current} done={stageDone} onPick={go} />
-      <div className="toolbar">
-        <button className="small" aria-pressed={simple} onClick={() => setSimple(!simple)}>
-          🅰 Simpler words {simple ? 'on' : 'off'}
-        </button>
-      </div>
 
       <div className="lesson-layout">
         <div className="stack">
@@ -168,7 +161,6 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
           {current === 'build' && (
             <StepPlayer
               lesson={lesson}
-              simple={simple}
               done={stepsDone}
               onDone={(i) => {
                 steps.mark(i)
@@ -294,8 +286,16 @@ function Brief({ lesson, onStart }: { lesson: Lesson; onStart: () => void }) {
         <div className="small muted" style={{ fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
           Today you build
         </div>
-        <h2 style={{ fontSize: '2rem', marginBottom: 6 }}>{lesson.project.name}</h2>
-        <p className="mission-text">{lesson.project.description}</p>
+        <div className="spread" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}>
+          <h2 style={{ fontSize: '2rem', marginBottom: 6 }}>{lesson.project.name}</h2>
+          <SpeakButton text={`${lesson.project.name}. ${lesson.mission ?? lesson.project.description} ${lesson.bigQuestion ?? ''}`} />
+        </div>
+        <p className="mission-text">{lesson.mission ?? lesson.project.description}</p>
+        {lesson.bigQuestion && (
+          <div className="big-q">
+            <span aria-hidden="true">❓</span> {lesson.bigQuestion}
+          </div>
+        )}
         <div className="row" style={{ gap: 8, marginBottom: 16 }}>
           {lesson.concepts.map((c) => (
             <span key={c} className="chip brand" style={{ fontSize: '0.9rem' }}>
@@ -307,6 +307,13 @@ function Brief({ lesson, onStart }: { lesson: Lesson; onStart: () => void }) {
           Start building ▶
         </button>
       </div>
+
+      {lesson.talk && (
+        <div className="card talk-card">
+          <h3>🗣️ Talk with your partner</h3>
+          <p style={{ margin: 0 }}>{lesson.talk}</p>
+        </div>
+      )}
 
       {lesson.vocab.length > 0 && (
         <div className="card">
@@ -325,6 +332,7 @@ function Brief({ lesson, onStart }: { lesson: Lesson; onStart: () => void }) {
                   <span className="flip-inner">
                     <span className="flip-face flip-front">
                       <span>
+                        {v.icon && <span className="flip-icon" aria-hidden="true">{v.icon}</span>}
                         {v.term}
                         <small>tap to flip</small>
                       </span>
@@ -342,6 +350,7 @@ function Brief({ lesson, onStart }: { lesson: Lesson; onStart: () => void }) {
         <summary>📖 Read the full mission story</summary>
         <div style={{ marginTop: 12 }}>
           <Md text={lesson.intro} />
+          {lesson.project.description !== lesson.mission && <p>{lesson.project.description}</p>}
           <h3>You'll be able to…</h3>
           <ul>
             {lesson.objectives.map((o) => (
@@ -356,14 +365,12 @@ function Brief({ lesson, onStart }: { lesson: Lesson; onStart: () => void }) {
 
 function StepPlayer({
   lesson,
-  simple,
   done,
   onDone,
   onFinish,
   onStep,
 }: {
   lesson: Lesson
-  simple: boolean
   done: number[]
   onDone: (i: number) => void
   onFinish: () => void
@@ -401,7 +408,6 @@ function StepPlayer({
         ) : (
           <StepView
             step={lesson.steps[i]}
-            simple={simple}
             tested={done.includes(i) || tested.includes(i)}
             onTested={(v) => {
               if (v) sfx.tick()
@@ -686,6 +692,7 @@ function SubmitBuild({
   const [report, setReport] = useState<AiaReport | null>(null)
   const [link, setLink] = useState('')
   const [notes, setNotes] = useState('')
+  const [reflect, setReflect] = useState<string[]>([])
   const [bonus, setBonus] = useState(false)
   const [over, setOver] = useState(false)
   const [sent, setSent] = useState(false)
@@ -771,6 +778,17 @@ function SubmitBuild({
               ))}
             </div>
           )}
+          {lesson.reflect && lesson.reflect.length > 0 && (
+            <div className="callout reflect">
+              <span className="t">🪞 Think back (optional)</span>
+              {lesson.reflect.map((r, k) => (
+                <label key={r.q} className="field" style={{ marginTop: 8 }}>
+                  <span>{r.q}</span>
+                  <input value={reflect[k] ?? ''} placeholder={r.frame} maxLength={200} onChange={(e) => setReflect(Object.assign([...reflect], { [k]: e.target.value }))} />
+                </label>
+              ))}
+            </div>
+          )}
           <label className="row" id="bonus-box" style={{ gap: 8, margin: '14px 0', fontWeight: 800 }}>
             <input type="checkbox" checked={bonus} onChange={(e) => setBonus(e.target.checked)} style={{ width: 22, height: 22 }} />
             ⭐ We did the bonus quest
@@ -804,7 +822,7 @@ function SubmitBuild({
                 backend.submit(classId, company, {
                   lessonId: lesson.id,
                   link: link.trim(),
-                  notes: notes.trim(),
+                  notes: [notes.trim(), ...(lesson.reflect ?? []).map((r, k) => ((reflect[k] ?? '').trim() ? `${r.q} ${reflect[k].trim()}` : ''))].filter(Boolean).join('\n'),
                   claimsBonus: bonus,
                   aia: report,
                   ...(needsLog ? { contributions: log } : {}),

@@ -13,10 +13,13 @@ export const GAMES_LESSONS: Lesson[] = [
     concepts: ['Canvas coordinates', 'ImageSprite', 'Random numbers', 'Touch events'],
     periods: 2,
     xp: { quiz: 50, build: 150, bonus: 50 },
+    mission: 'Build a tapping game where a bug jumps to a random spot.',
+    bigQuestion: 'How does a game know where things are on the screen?',
+    talk: 'Think of a game where you tap things on the screen. How does the game decide where the next thing appears? Share one idea with your partner.',
     project: {
       name: 'Bug Tap',
       description:
-        'A bug appears on the screen. Tap it to score a point, and it jumps to a random new spot. How fast can you get to 20?',
+        'A bug appears on the screen. Tap it to score a point, and it jumps to a random new spot. How fast can you reach 20?',
     },
     objectives: [
       'Use a Canvas as a game board and understand its x/y coordinate system',
@@ -25,20 +28,20 @@ export const GAMES_LESSONS: Lesson[] = [
       'Track and display a score, and end the game with a win condition',
     ],
     intro:
-      'Welcome to the **Game Studio**! Almost every 2D game has the same parts: a **board** (the Canvas) and **characters** (sprites) that move on it. Every spot on the board has an **x** (how far from the left) and a **y** (how far from the top). Today you build a tapping game and learn the math that keeps your character on the screen.',
+      'Welcome to the **Game Studio**! Every 2D game has a **board** (the Canvas) and **characters** (sprites) that move on it. Every spot has an **x** and a **y**. x is how far from the left. y is how far from the top. Today you build a tapping game.',
     vocab: [
-      { term: 'Canvas', def: 'A drawing area that holds sprites. The top-left corner is x = 0, y = 0.' },
-      { term: 'Sprite', def: 'A character or object in a game that can move and notice touches and crashes.' },
-      { term: 'Coordinates', def: 'An (x, y) pair that says where something is. y gets BIGGER as you go DOWN.' },
-      { term: 'Random integer', def: 'A whole number picked by chance between two limits.' },
+      { term: 'Canvas', icon: '🟩', def: 'A drawing area that holds sprites. The top-left corner is x = 0, y = 0.' },
+      { term: 'Sprite', icon: '🐞', def: 'A character or object in a game that can move and notice touches and crashes.' },
+      { term: 'Coordinates', icon: '📍', def: 'An (x, y) pair that says where something is. y gets bigger going down.' },
+      { term: 'Random integer', icon: '🎲', def: 'A whole number picked by chance between two limits.' },
     ],
     steps: [
       {
         title: 'Set up the game board',
         editor: 'designer',
+        short: 'Make a project called `BugTap`, add a Label for the score, and add a Canvas that fills the screen.',
         body:
-          'Start a project called `BugTap`. Add a **Label** named `ScoreLabel` (Text `Score: 0`) at the top. From the **Drawing and Animation** drawer add a **Canvas**. Set its **Width** and **Height** to *Fill parent* so it fills the rest of the screen. Give it a **BackgroundColor**, or upload a **BackgroundImage** (grass, a kitchen floor…).',
-        simple: 'Make a project called BugTap. Add a Label for the score. Add a Canvas and make it fill the screen.',
+          'Name the **Label** `ScoreLabel` and set its Text to `Score: 0`. Put it at the top.\n\nFrom the **Drawing and Animation** drawer, add a **Canvas**. Set its **Width** and **Height** to *Fill parent*, so it fills the rest of the screen.\n\nGive it a **BackgroundColor**, or upload a **BackgroundImage** such as grass or a kitchen floor.',
         check: 'Test now: your phone shows the score label and a colored game board under it.',
         newBlocks: [{ name: 'Canvas', where: 'Palette → Drawing and Animation', what: 'A game board where sprites can move.' }],
         stuck: ['The Canvas is tiny? Set BOTH Width and Height to Fill parent.'],
@@ -46,9 +49,9 @@ export const GAMES_LESSONS: Lesson[] = [
       {
         title: 'Add your sprite',
         editor: 'designer',
+        short: 'Upload a small bug picture, put an ImageSprite on the Canvas, and name it `Bug`.',
         body:
-          'Upload a small picture of a bug (or a coin, or a balloon). A PNG with a see-through background looks best. **Crop it tightly**: empty space around the picture still counts as part of the sprite. Drag an **ImageSprite** *onto the Canvas*. Set its **Picture** to your image and its **Width** and **Height** to `60` pixels. Rename it `Bug`.',
-        simple: 'Upload a small bug picture. Put an ImageSprite on the Canvas. Use your picture and make it 60 by 60. Name it Bug.',
+          'You can use a bug, a coin or a balloon. A PNG with a see-through background looks best. **Crop it tightly**, because empty space around the picture still counts as part of the sprite.\n\nDrag an **ImageSprite** *onto the Canvas*. Set its **Picture** to your image. Set its **Width** and **Height** to `60` pixels.',
         check: 'Test now: you see your bug on the board on your phone.',
         newBlocks: [{ name: 'ImageSprite', where: 'Palette → Drawing and Animation', what: 'A picture that can move and be tapped. It only works inside a Canvas.' }],
         stuck: [
@@ -58,17 +61,17 @@ export const GAMES_LESSONS: Lesson[] = [
       },
       {
         title: 'Understand the coordinates',
+        short: 'Sketch a phone on paper with your partner and label the x and y of all four corners.',
         body:
-          'On a Canvas, `x = 0, y = 0` is the **top-left** corner. x grows to the right. y grows **downward**, the opposite of math class! A sprite\'s X and Y are the spot of its *top-left corner*.\n\nTo keep the bug fully on screen, X must stay between `0` and `Canvas1.Width − Bug.Width`. Y works the same way with Height. Sketch a phone on paper with your partner and label the four corners before you code.',
-        simple: 'The top-left corner is 0, 0. y gets bigger going DOWN. To keep the bug on screen, X can be from 0 up to (Canvas width minus bug width).',
+          'On a Canvas, `x = 0, y = 0` is the **top-left** corner. x grows to the right. y grows **downward**, the opposite of math class.\n\nA sprite\'s X and Y are the spot of its *top-left corner*. To keep the bug fully on screen, X must stay between `0` and `Canvas1.Width − Bug.Width`. Y works the same way with Height.',
         stuck: ['Think of reading a page: you start at the top-left and go right and down.'],
       },
       {
         title: 'Score when the bug is tapped',
         editor: 'blocks',
+        short: 'Make a `score` variable, then add 1 and show the score when the bug is tapped.',
         body:
-          'Make a global variable `score`. When the bug is touched, add 1 and show the new score. Fill in the two blanks yourself: what should score start at, and what text goes before the number? The Touched event also gives you `x` and `y` (where the finger was). You do not need them today.',
-        simple: 'Make a score variable. When the bug is tapped, add 1 to the score and show it. Fill in the blanks.',
+          'Fill in the two blanks yourself. What number should `score` start at? What text goes before the number in the label?\n\nThe Touched event also gives you `x` and `y`. They say where the finger was. You do not need them today.',
         blocks: [
           'initialize global score to ___',
           'when Bug.Touched x y do',
@@ -85,9 +88,9 @@ export const GAMES_LESSONS: Lesson[] = [
         title: 'Jump to a random spot',
         editor: 'blocks',
         day: 2,
+        short: 'Add a `MoveTo` call inside `Bug.Touched` that moves the bug to a random spot.',
         body:
-          'Still inside `Bug.Touched`, call **MoveTo** with random numbers. The largest x keeps the whole bug on screen. Fill in the y blank yourself: it works like x, but with Height.',
-        simple: 'Inside Bug.Touched, move the bug to a random place. Use the same math for y as for x, but use Height.',
+          '**MoveTo** needs an x and a y. A random integer picks each one.\n\nThe largest x is `Canvas1.Width - Bug.Width`. That keeps the whole bug on screen.\n\nFill in the y blank yourself. It works like x, but with Height.',
         blocks: [
           'when Bug.Touched x y do',
           '  set global score to get global score + 1',
@@ -107,9 +110,9 @@ export const GAMES_LESSONS: Lesson[] = [
       {
         title: 'Win condition, test, submit',
         editor: 'blocks',
+        short: 'Add an if at the bottom of `Bug.Touched` that shows "You win!" and hides the bug when the score is 20.',
         body:
-          'Put an **if** at the *bottom* of `Bug.Touched`, after the score goes up. When `score = 20`, show "You win!" and hide the bug by setting its **Visible** to `false`. Then play the whole game on your phone. Export the `.aia` and submit it.',
-        simple: 'At the bottom of Bug.Touched, add an if. When the score is 20, show "You win!" and hide the bug.',
+          'Put the **if** *below* the blocks that change the score. Then the test uses the new score.\n\nSet the bug\'s **Visible** to `false` to hide it.\n\nPlay the whole game on your phone. Do the **Remix**, then export the `.aia` and submit it.',
         blocks: [
           'when Bug.Touched x y do',
           '  …the score and MoveTo blocks from before…',
@@ -142,7 +145,7 @@ export const GAMES_LESSONS: Lesson[] = [
     challenge: {
       title: 'Bonus: Beat the clock',
       body:
-        'Add a **Clock** that counts down 30 seconds in a Label. When time runs out, hide the bug and show the final score. Extra bonus: make the bug jump on its own every 2 seconds, even if nobody taps it.',
+        'Add a **Clock** that counts down 30 seconds in a Label. When the time is 0, hide the bug and show the final score. For more: make the bug jump every 2 seconds, even if nobody taps it.',
     },
     quiz: [
       {
@@ -161,14 +164,18 @@ export const GAMES_LESSONS: Lesson[] = [
         q: 'Where must an ImageSprite be placed in the Designer?',
         options: ['Anywhere on Screen1', 'Inside a Canvas', 'Inside a HorizontalArrangement', 'In the Media panel'],
         answer: 1,
-        explain: 'Sprites live on a Canvas. That is what lets them move, be touched, and crash into things.',
+        explain: 'Sprites only work inside a Canvas. The Canvas lets them move, be touched and collide.',
       },
       {
         q: 'The score is 19. The player taps the bug once. What does the label show after Bug.Touched runs?',
         options: ['Score: 19', 'Score: 20', 'You win!', 'Nothing changes'],
         answer: 2,
-        explain: 'The score becomes 20 first, then the if at the bottom is true, so the label is changed to "You win!".',
+        explain: 'The score becomes 20 first. Then the if at the bottom is true, so the label changes to "You win!".',
       },
+    ],
+    reflect: [
+      { q: 'Why does the bug never go off the screen in your game?', frame: 'The bug stays on screen because …' },
+      { q: 'Where do you see things appear in random places outside this lesson?', frame: 'I see random places in … when …' },
     ],
     checks: [
       { kind: 'component', type: 'Canvas', label: 'Has a Canvas' },
@@ -191,6 +198,9 @@ export const GAMES_LESSONS: Lesson[] = [
     concepts: ['Heading & Speed', 'Edge detection', 'Collision detection', 'Drag controls'],
     periods: 2,
     xp: { quiz: 50, build: 150, bonus: 50 },
+    mission: 'Build a dodging game with bouncing balls and a player you drag.',
+    bigQuestion: 'How does a game know when two things touch?',
+    talk: 'In a game you play, what happens when your character touches an enemy or a wall? Tell your partner how the game might notice the touch.',
     project: {
       name: 'Dodge It',
       description: 'Balls bounce around the screen. Drag your player to dodge them. If one hits you, the game is over.',
@@ -202,41 +212,41 @@ export const GAMES_LESSONS: Lesson[] = [
       'Move the player by dragging, and keep the player on screen',
     ],
     intro:
-      'Last time your sprite only moved when you tapped it. Real games have things that **move on their own**. Give a sprite a **direction** (Heading) and a **speed**, and it moves across the Canvas by itself. Then you need to know when it hits a wall or *another sprite*. This is called **collision detection**, and almost every action game uses it.',
+      'Last time your sprite only moved when you tapped it. Real games have things that **move on their own**. Give a sprite a **direction** (Heading) and a **speed**, and it moves by itself. The game must also know when it hits a wall or *another sprite*. This is **collision detection**.',
     vocab: [
-      { term: 'Heading', def: 'The direction a sprite moves, in degrees: 0 = right, 90 = up, 180 = left, 270 = down.' },
-      { term: 'Speed', def: 'How many pixels a sprite moves each step.' },
-      { term: 'Interval', def: 'How many milliseconds between steps. Smaller = moves more often.' },
-      { term: 'Collision', def: 'When two sprites overlap on the Canvas.' },
+      { term: 'Heading', icon: '🧭', def: 'The direction a sprite moves, in degrees: 0 = right, 90 = up, 180 = left, 270 = down.' },
+      { term: 'Speed', icon: '💨', def: 'How many pixels a sprite moves each step.' },
+      { term: 'Interval', icon: '⏱️', def: 'How many milliseconds between steps. Smaller = moves more often.' },
+      { term: 'Collision', icon: '💥', def: 'When two sprites overlap on the Canvas.' },
     ],
     steps: [
       {
         title: 'Board, player, and enemies',
         editor: 'designer',
+        short: 'Make a project called `DodgeIt` with a label, a Canvas, one ImageSprite named `Player` and two Balls.',
         body:
-          'Start a project called `DodgeIt`. Add a **Label** named `StatusLabel`, then a **Canvas** (Fill parent, both ways). On the Canvas place:\n\n- An **ImageSprite** named `Player` (your hero, about 50×50, cropped tightly)\n- Two **Ball** components named `Enemy1` and `Enemy2`. Set **Radius** to `15` and pick a bright **PaintColor**. Start them near the middle, not touching an edge.',
-        simple: 'Make a project called DodgeIt. Add a label and a Canvas. On the Canvas, add one ImageSprite called Player and two Balls called Enemy1 and Enemy2.',
+          'Name the **Label** `StatusLabel`. Set the **Canvas** to Fill parent, both ways. On the Canvas place:\n\n- An **ImageSprite** named `Player`. Make it about 50×50 and crop the picture tightly.\n- Two **Ball** components named `Enemy1` and `Enemy2`. Set **Radius** to `15` and pick a bright **PaintColor**. Start them near the middle, not touching an edge.',
         check: 'Test now: you see the player and two balls on the board.',
         newBlocks: [{ name: 'Ball', where: 'Palette → Drawing and Animation', what: 'A round sprite. You set its size with Radius and its color with PaintColor.' }],
       },
       {
         title: 'Set the enemies in motion',
         editor: 'designer',
+        short: 'Set Speed 8, Interval 50 and Heading 45 on `Enemy1`, then give `Enemy2` a different Heading.',
         body:
-          'Select `Enemy1`. Set **Speed** to `8`, **Interval** to `50`, and **Heading** to `45` (up and to the right). Give `Enemy2` a different Heading, like `200`. Watch your phone: they move! But they get stuck at the edge. You will fix that next.',
-        simple: 'Give Enemy1 Speed 8, Interval 50 and Heading 45. Give Enemy2 a different Heading. They start moving.',
+          'Select `Enemy1` in the Designer. **Heading** `45` means up and to the right. Give `Enemy2` a Heading like `200`.\n\n**Speed** is how many pixels a ball moves each step. **Interval** is the time between steps.\n\nWatch your phone. The balls move, but they get stuck at the edge. You fix that next.',
         check: 'Test now: both balls move in different directions and stop at an edge.',
         stuck: [
-          'Heading 90 goes UP even though y grows down. Headings use compass angles: 0 right, 90 up, 180 left, 270 down.',
+          'Heading 90 goes UP even though y grows down. Headings use these angles: 0 right, 90 up, 180 left, 270 down.',
           'Interval is the time between steps for THIS sprite. It is not the Clock\'s TimerInterval.',
         ],
       },
       {
         title: 'Bounce off the walls',
         editor: 'blocks',
+        short: 'Build the bounce blocks for `Enemy1`, then build the same handler for `Enemy2` on your own.',
         body:
-          'When a ball hits the edge, **EdgeReached** tells you *which* edge. Pass that edge into **Bounce**, which turns the ball around for you. Here is Enemy1.\n\n**Now you:** build the same handler for `Enemy2` on your own. No blocks given!',
-        simple: 'When Enemy1 hits an edge, bounce it. Then make the same blocks for Enemy2 by yourself.',
+          'When a ball hits the edge, **EdgeReached** tells you *which* edge. Pass that edge into **Bounce**. Bounce turns the ball around for you.\n\nThe blocks for Enemy1 are shown. There are no blocks for `Enemy2`. Build them yourself.',
         blocks: ['when Enemy1.EdgeReached edge do', '  call Enemy1.Bounce', '    edge: get edge'],
         check: 'Test now: both balls bounce around the board and never get stuck.',
         newBlocks: [{ name: 'Bounce', where: 'click Enemy1 → call Enemy1.Bounce', what: 'Turns the ball so it bounces off the edge it hit.' }],
@@ -249,9 +259,9 @@ export const GAMES_LESSONS: Lesson[] = [
       {
         title: 'Drag the player',
         editor: 'blocks',
+        short: 'Move the player to your finger when it is dragged, and fill in the blank for y.',
         body:
-          '**Dragged** runs again and again while a finger slides on the player. It gives you the finger\'s `currentX` and `currentY`. Subtract half the player\'s size so your finger is in the middle of the sprite. Fill in the y blank yourself. Note: Dragged only works if your finger *starts on the player*.',
-        simple: 'When you drag the player, move it to your finger. Subtract half its size so your finger is in the middle. Fill in the blank for y.',
+          '**Dragged** runs again and again while a finger slides on the player. It gives you the finger\'s `currentX` and `currentY`.\n\nSubtract half the player\'s size, so your finger is in the middle of the sprite. The y blank works like x, but with Height.\n\nDragged only works if your finger *starts on the player*.',
         blocks: [
           'when Player.Dragged startX startY prevX prevY currentX currentY do',
           '  call Player.MoveTo',
@@ -267,9 +277,9 @@ export const GAMES_LESSONS: Lesson[] = [
       {
         title: 'Keep the player on screen',
         editor: 'blocks',
+        short: 'Add if blocks after the `MoveTo` that stop the player at the right and bottom edges.',
         body:
-          'Right now you can drag the player half off the edge. **No blocks given:** after the MoveTo, use **if** blocks so that if `Player.X` is bigger than `Canvas1.Width − Player.Width`, you set `Player.X` to that number. Do the same for Y with Height. This is the same "stay on screen" math as Bug Tap.',
-        simple: 'Stop the player from leaving the screen. If Player.X is too big, set it back to the biggest allowed number. Do the same for Y.',
+          'Right now you can drag the player half off the edge. There are no blocks to copy this time.\n\nIf `Player.X` is bigger than `Canvas1.Width − Player.Width`, set `Player.X` to that number. Do the same for Y with Height.\n\nThis is the same "stay on screen" math as Bug Tap.',
         check: 'Test now: drag the player hard to the right and bottom edges. It stops at the edge.',
         stuck: [
           'The largest allowed X is Canvas1.Width − Player.Width, like Bug Tap.',
@@ -281,9 +291,9 @@ export const GAMES_LESSONS: Lesson[] = [
         title: 'Detect the crash',
         editor: 'blocks',
         day: 2,
+        short: 'Show "Game over" and freeze both balls when the player hits a ball.',
         body:
-          '**CollidedWith** runs when the player overlaps another sprite. `other` tells you which one. To stop the game, set each enemy\'s **Enabled** to `false` (that freezes it). The first line is given. **You** write the rest: a status message and freezing both enemies.',
-        simple: 'When the player hits a ball, show "Game over" and freeze both balls by setting Enabled to false.',
+          '**CollidedWith** runs when the player overlaps another sprite. `other` tells you which one.\n\nTo stop the game, set each enemy\'s **Enabled** to `false`. That freezes it.\n\nThe status message is given. Fill the two blanks with the blocks that freeze `Enemy1` and `Enemy2`.',
         blocks: [
           'when Player.CollidedWith other do',
           '  set StatusLabel.Text to "💥 Game over!"',
@@ -299,9 +309,9 @@ export const GAMES_LESSONS: Lesson[] = [
       {
         title: 'Playtest and submit',
         editor: 'phone',
+        short: 'Play several rounds, change the Speed until the game is not too easy and not too hard, then submit.',
         body:
-          'Play several rounds. Too easy? Raise Speed. Too hard? Lower it or make the balls smaller. Finding the right challenge is called **game balancing**. Write one sentence in your notes about what you changed. Export your `.aia` and submit it.',
-        simple: 'Play many times. Make it not too easy and not too hard. Write what you changed. Submit.',
+          'Too easy? Raise Speed. Too hard? Lower it, or make the balls smaller. Finding the right difficulty is called **game balancing**.\n\nWrite one sentence in your notes about what you changed. Do the **Remix**, then export your `.aia` and submit it.',
         frames: ['At first the game was too ___ because ___.', 'We changed ___ from ___ to ___, and now ___.'],
       },
     ],
@@ -329,7 +339,7 @@ export const GAMES_LESSONS: Lesson[] = [
         q: 'A sprite has Heading 180. Which way does it move?',
         options: ['Right', 'Up', 'Left', 'Down'],
         answer: 2,
-        explain: '0 is right, 90 is up, 180 is left, 270 is down, like a compass turned on its side.',
+        explain: '0 is right, 90 is up, 180 is left and 270 is down.',
       },
       {
         q: 'What does "call Enemy1.Bounce edge: get edge" do inside EdgeReached?',
@@ -340,7 +350,7 @@ export const GAMES_LESSONS: Lesson[] = [
           'Makes the ball bigger',
         ],
         answer: 1,
-        explain: 'Bounce uses the edge from the event to change the heading, like a real bounce.',
+        explain: 'Bounce uses the edge from the event to change the heading.',
       },
       {
         q: 'The Canvas is 320 wide and the player is 50 wide. You drag the player so Player.X becomes 300. What does your keep-on-screen if set Player.X to?',
@@ -354,6 +364,10 @@ export const GAMES_LESSONS: Lesson[] = [
         answer: 2,
         explain: 'A bigger Interval means more time between steps, so the sprite moves slower.',
       },
+    ],
+    reflect: [
+      { q: 'Which was harder to build, the bounce or the crash? Why?', frame: 'The ___ was harder because …' },
+      { q: 'Where do you see collisions outside this lesson?', frame: 'I see collisions in … when …' },
     ],
     checks: [
       { kind: 'component', type: 'Canvas', label: 'Has a Canvas' },
@@ -376,10 +390,13 @@ export const GAMES_LESSONS: Lesson[] = [
     concepts: ['Game state', 'Procedures', 'Clock timers', 'Saving data (TinyDB)'],
     periods: 3,
     xp: { quiz: 50, build: 150, bonus: 50 },
+    mission: 'Upgrade Dodge It with lives, levels and a saved high score.',
+    bigQuestion: 'How does a game remember your best score after you close it?',
+    talk: 'Think of a game that gets harder as you play. What changes? Tell your partner what the game must remember to make that happen.',
     project: {
       name: 'Dodge It 2.0',
       description:
-        'Upgrade Dodge It with 3 lives, a score that goes up while you survive, levels that speed up the enemies, and a high score that is saved even after you close the app.',
+        'Upgrade Dodge It with 3 lives, a score that grows while you survive, levels that speed up the enemies, and a high score that stays saved.',
     },
     objectives: [
       'Keep track of game state with several global variables (score, lives, level)',
@@ -388,28 +405,28 @@ export const GAMES_LESSONS: Lesson[] = [
       'Save and load a high score with TinyDB',
     ],
     intro:
-      'A game that ends on the first hit gets boring fast. Real games have **lives**, **levels**, and a **high score** to beat. Now your app has to remember many values at once. That is called **game state**. To keep your code tidy, you will put the big moments, *start a game* and *end a game*, into **procedures**. And with **TinyDB**, your high score stays saved even when the app is closed.',
+      'A game that ends on the first hit gets boring fast. Real games have **lives**, **levels** and a **high score**. Now your app must remember many values at once. That is **game state**. **Procedures** keep the start and the end of a game tidy. **TinyDB** keeps your high score saved.',
     vocab: [
-      { term: 'Game state', def: 'All the values that describe the game right now: score, lives, level.' },
-      { term: 'Game loop', def: 'Code that runs again and again (here, Clock1.Timer) to update the game.' },
-      { term: 'TinyDB', def: 'A component that saves values on the phone so they are still there next time.' },
-      { term: 'Tag', def: 'The name a value is saved under in TinyDB, like "dodgeHighScore".' },
+      { term: 'Game state', icon: '📊', def: 'All the values that describe the game right now: score, lives, level.' },
+      { term: 'Game loop', icon: '🔁', def: 'Code that runs again and again (here, Clock1.Timer) to update the game.' },
+      { term: 'TinyDB', icon: '💾', def: 'A component that saves values on the phone so they are still there next time.' },
+      { term: 'Tag', icon: '🏷️', def: 'The name a value is saved under in TinyDB, like "dodgeHighScore".' },
     ],
     steps: [
       {
         title: 'Plan the state',
+        short: 'Save a copy of Dodge It as `DodgeIt2`, then list on paper every value the game must remember.',
         body:
-          'Open your **Dodge It** project. Use **Projects → Save project as…** and name the copy `DodgeIt2`, so your old game stays safe. Before coding, list on paper every value the game must remember: `score`, `lives`, `level`. What should each one be at the start of a new game?',
-        simple: 'Make a copy of Dodge It called DodgeIt2. On paper, list what the game must remember: score, lives, level. Write the starting number for each.',
+          'Open your **Dodge It** project. Use **Projects → Save project as…** so your old game stays safe.\n\nBefore you code, write down `score`, `lives` and `level`. What should each one be at the start of a new game?',
         frames: ['The game must remember ___. At the start it is ___.'],
         newBlocks: [{ name: 'Save project as…', where: 'Projects menu', what: 'Makes a copy of your project with a new name.' }],
       },
       {
         title: 'Add components and globals',
         editor: 'designer',
+        short: 'Add a Clock, a TinyDB, three labels and a Start button, then make three global variables.',
         body:
-          'Add a **Clock** (Sensors drawer). Set **TimerInterval** to `1000` (1 second) and **uncheck TimerEnabled**, so it waits for Start. Also uncheck **Enabled** on both enemies, so nothing moves until Start. Add a **TinyDB** (Storage drawer), Labels `ScoreLabel`, `LivesLabel`, `HighLabel`, and a **Button** `StartButton`. Then make these globals:',
-        simple: 'Add a Clock, a TinyDB, three labels and a Start button. Turn OFF the Clock and the enemies in the Designer. Make three global variables.',
+          'Add a **Clock** (Sensors drawer). Set **TimerInterval** to `1000`, which is 1 second. **Uncheck TimerEnabled**, so it waits for Start.\n\nUncheck **Enabled** on both enemies, so nothing moves until Start.\n\nAdd a **TinyDB** (Storage drawer), Labels `ScoreLabel`, `LivesLabel` and `HighLabel`, and a **Button** `StartButton`. Then make these globals:',
         blocks: ['initialize global score to 0', 'initialize global lives to 3', 'initialize global level to 1'],
         check: 'Test now: when the app opens, nothing moves until you press Start (Start does nothing yet).',
         newBlocks: [
@@ -423,9 +440,9 @@ export const GAMES_LESSONS: Lesson[] = [
       {
         title: 'The resetGame procedure',
         editor: 'blocks',
+        short: 'Build a procedure called `resetGame` that sets everything back to the start and turns the Clock on.',
         body:
-          'From the **Procedures** drawer drag out `to procedure do` and name it `resetGame`. Everything a fresh game needs goes here: reset the numbers and labels, put the player and BOTH enemies back in safe spots (not corners), and turn everything on. The labels are blanks for you.',
-        simple: 'Make a procedure called resetGame. It sets everything back to the start: numbers, labels, player, both enemies. Then it turns the Clock on.',
+          'From the **Procedures** drawer, drag out `to procedure do` and name it `resetGame`. Everything a new game needs goes here:\n\n- reset the numbers and labels\n- put the player and BOTH enemies in safe spots, not corners\n- turn everything on\n\nThe two label texts are blanks for you.',
         blocks: [
           'to resetGame do',
           '  set global score to 0',
@@ -451,9 +468,9 @@ export const GAMES_LESSONS: Lesson[] = [
       {
         title: 'Start button',
         editor: 'blocks',
+        short: 'Build `StartButton.Click` yourself so it calls `resetGame`.',
         body:
-          '**No blocks given:** when `StartButton` is clicked, call `resetGame`. You can find the call block in the Procedures drawer after you make the procedure.',
-        simple: 'When Start is clicked, call resetGame. Build it yourself.',
+          'There are no blocks to copy this time. The handler needs only one block inside it.\n\nThe call block appears in the Procedures drawer after you make the procedure.',
         check: 'Test now: press Start. The enemies move, the score starts at 0, and lives show 3.',
         stuck: ['The "call resetGame" block appears in the Procedures drawer only after you name the procedure.'],
       },
@@ -461,9 +478,9 @@ export const GAMES_LESSONS: Lesson[] = [
         title: 'Lose a life (not the whole game)',
         editor: 'blocks',
         day: 2,
+        short: 'Change `Player.CollidedWith` so a hit takes one life, moves that enemy away, and calls `gameOver` at 0 lives.',
         body:
-          'Change `Player.CollidedWith`. Take away one life. Then move away **the enemy that hit you**: compare `other` with `Enemy1` using the **=** block. If the enemy stays on top of you, you lose more lives. Use `≤ 0`, not `= 0`: if two hits happen at once, lives could skip past 0.',
-        simple: 'When you get hit, lose one life. Move the enemy that hit you away. If lives are 0 or less, call gameOver.',
+          'To find **the enemy that hit you**, compare `other` with `Enemy1` using the **=** block. Move that enemy away. If it stays on top of you, you lose more lives.\n\nFill the blank so the test is `≤ 0`, not `= 0`. If two hits happen at once, lives could skip past 0.',
         blocks: [
           'when Player.CollidedWith other do',
           '  set global lives to get global lives - 1',
@@ -487,9 +504,9 @@ export const GAMES_LESSONS: Lesson[] = [
       {
         title: 'The game loop: score and levels',
         editor: 'blocks',
+        short: 'Add 1 point every second in `Clock1.Timer`, and raise the level and both enemy speeds every 10 points.',
         body:
-          'Every second you survive is 1 point. Every 10 points is a new level. The Math **modulo** block gives the remainder: `modulo of score ÷ 10 = 0` is true at 10, 20, 30… **You** fill the inside of the if: add 1 to `level`, and add 2 to BOTH enemies\' Speed.',
-        simple: 'Each second, add 1 point. Every 10 points, go up one level and make both enemies faster.',
+          'Every second you survive is 1 point. Every 10 points is a new level.\n\nThe Math **modulo** block gives the remainder. `modulo of score ÷ 10 = 0` is true at 10, 20, 30 and so on.\n\nFill the inside of the if yourself. Add 1 to `level`, and add 2 to BOTH enemies\' Speed.',
         blocks: [
           'when Clock1.Timer do',
           '  set global score to get global score + 1',
@@ -506,9 +523,9 @@ export const GAMES_LESSONS: Lesson[] = [
         title: 'gameOver and the saved high score',
         editor: 'blocks',
         day: 3,
+        short: 'Build a `gameOver` procedure that stops the game and saves the score if it beats the old best.',
         body:
-          'TinyDB **GetValue** reads a saved value. If nothing is saved yet, it gives the `valueIfTagNotThere` number. **StoreValue** saves a value. In `gameOver`, stop everything, then save the score if it beats the old best. Use a tag that belongs to this game, like `"dodgeHighScore"`.',
-        simple: 'gameOver stops the game. It reads the old best score. If your score is bigger, it saves your score as the new best.',
+          'TinyDB **GetValue** reads a saved value. If nothing is saved yet, it gives the `valueIfTagNotThere` number. **StoreValue** saves a value.\n\nIn `gameOver`, stop everything first. Then save the score if it is bigger than the old best.\n\nUse a tag that belongs to this game, like `"dodgeHighScore"`.',
         blocks: [
           'to gameOver do',
           '  set Clock1.TimerEnabled to false',
@@ -528,20 +545,20 @@ export const GAMES_LESSONS: Lesson[] = [
         ],
       },
       {
-        title: 'Show the best score when the app opens',
+        title: 'Show the best score at start',
         editor: 'blocks',
+        short: 'Build `Screen1.Initialize` yourself so it shows the saved best score when the app opens.',
         body:
-          '**No blocks given:** in `Screen1.Initialize`, set `HighLabel.Text` to "Best: " joined with the saved high score from TinyDB (use 0 if nothing is saved).',
-        simple: 'When the app opens, show the saved best score. Build it yourself.',
+          'There are no blocks to copy this time. Set `HighLabel.Text` to "Best: " joined with the saved high score from TinyDB.\n\nUse `0` as the value if nothing is saved yet.',
         check: 'Test now: play, set a high score, close the Companion and reconnect. The best score is still there.',
         stuck: ['You can copy the last line of gameOver into Screen1.Initialize.'],
       },
       {
         title: 'Test the whole loop and submit',
         editor: 'phone',
+        short: 'Play a whole game twice in a row, check that everything resets, then submit.',
         body:
-          'Test a full cycle: Start, lose all lives, see game over, press Start again. Does everything reset, including both enemies and the player? Fix anything that does not. Export the `.aia` and submit.',
-        simple: 'Play a whole game twice in a row. Everything must reset when you press Start. Then submit.',
+          'Test a full cycle: Start, lose all lives, see game over, press Start again.\n\nDoes everything reset, with both enemies and the player back in place? Fix anything that does not.\n\nDo the **Remix**, then export the `.aia` and submit it.',
         check: 'Done when: a second game starts with score 0, 3 lives, and slow enemies.',
       },
     ],
@@ -585,13 +602,13 @@ export const GAMES_LESSONS: Lesson[] = [
           'gameOver runs before lives changes',
         ],
         answer: 1,
-        explain: 'Lives goes to 0, "other = Enemy1" is false so the else moves Enemy2, then lives ≤ 0 is true, so gameOver runs.',
+        explain: 'Lives goes to 0. "other = Enemy1" is false, so the else moves Enemy2. Then lives ≤ 0 is true, so gameOver runs.',
       },
       {
         q: 'Clock1 has TimerInterval 1000. How often does Clock1.Timer run?',
         options: ['Every 1000 seconds', 'Once', 'Every second', '1000 times per second'],
         answer: 2,
-        explain: 'TimerInterval is in milliseconds; 1000 ms = 1 second.',
+        explain: 'TimerInterval is in milliseconds. 1000 ms is 1 second.',
       },
       {
         q: 'The score is 29. One more Clock1.Timer runs. What happens?',
@@ -604,6 +621,10 @@ export const GAMES_LESSONS: Lesson[] = [
         answer: 0,
         explain: 'Score becomes 30 first. The remainder of 30 ÷ 10 is 0, so the level-up blocks run.',
       },
+    ],
+    reflect: [
+      { q: 'Which procedure made your code easier to read, and why?', frame: 'The procedure ___ helped because …' },
+      { q: 'What is saved between visits in an app you use?', frame: 'The app ___ saves … so that …' },
     ],
     checks: [
       { kind: 'block', type: 'global_declaration', min: 2, label: 'Has at least 2 global variables' },
@@ -627,10 +648,13 @@ export const GAMES_LESSONS: Lesson[] = [
     concepts: ['Game design', 'Planning', 'Iteration', 'Combining everything'],
     periods: 7,
     xp: { quiz: 60, build: 300, bonus: 100 },
+    mission: 'Design, build and playtest an original game for your customers.',
+    bigQuestion: 'What makes a small game fun to play again and again?',
+    talk: 'Think of a simple game you play again and again. What is the one action you repeat? Tell your partner why that action stays fun.',
     project: {
       name: 'Your Studio\'s Original Game',
       description:
-        'Your company designs and builds an original game: your idea, your art, your rules, using sprites, motion, game state, and procedures.',
+        'Your company designs and builds an original game: your idea, your art, your rules. It uses sprites, motion, game state and procedures.',
     },
     objectives: [
       'Pick a doable game idea and write a pitch, core loop, controls, and win/lose rules',
@@ -639,51 +663,56 @@ export const GAMES_LESSONS: Lesson[] = [
       'Playtest with another company and improve the game from their feedback',
     ],
     intro:
-      'Your **Game Studio** is ready to make its first original game. Real studios do not start by coding. They start with an **idea**, a **plan**, and a quick paper test. Then they build in short **sprints**, test often, and cut features that are not fun. Keep it **small and polished**: a simple game that works beats a big game that does not.',
+      'Your **Game Studio** will make its first original game. Real studios start with an **idea**, a **plan** and a paper test. Then they build in short **sprints** and test often. Keep it **small and polished**. A small game that works is better than a big broken game.',
     vocab: [
-      { term: 'Core loop', def: 'The action the player does again and again (for example: dodge → collect → speed up).' },
-      { term: 'MUST / NICE', def: 'MUST features are needed for the game to work. NICE features are extras if there is time.' },
-      { term: 'Sprint', def: 'A short work period that ends with something working.' },
-      { term: 'Scope creep', def: 'When a project keeps growing until it cannot be finished.' },
+      { term: 'Core loop', icon: '🔄', def: 'The action the player does again and again (for example: dodge → collect → speed up).' },
+      { term: 'MUST / NICE', icon: '📝', def: 'MUST features make the game work. NICE features are extras if there is time.' },
+      { term: 'Sprint', icon: '🏃', def: 'A short work period that ends with something working.' },
+      { term: 'Scope creep', icon: '🎈', def: 'When a project keeps growing until it cannot be finished.' },
     ],
     ideas: [
       {
         title: 'Catcher',
-        pitch: 'Things fall from the top. Drag a basket to catch the good ones and avoid the bad ones.',
+        pitch: 'A catching game for pet owners and families. Treats fall from the top. Drag a bowl to catch the good ones and avoid the bad ones.',
         uses: ['ImageSprite + Dragged', 'Heading 270 + Speed', 'CollidedWith + other', 'score and lives', 'MoveTo random x'],
         stretch: 'Falling things get faster every 10 points.',
+        markets: ['pets', 'families'],
       },
       {
         title: 'Dodger',
-        pitch: 'Survive as long as you can while enemies bounce around. A new enemy appears every level.',
+        pitch: 'A survival game for gamers who want to beat a high score. Enemies bounce around, and a new enemy appears every level.',
         uses: ['Ball + Bounce', 'Dragged', 'Clock score', 'levels with modulo', 'TinyDB high score'],
         stretch: 'A shield power-up that makes you safe for 3 seconds.',
+        markets: ['gamers'],
       },
       {
         title: 'Whack-a-mole',
-        pitch: 'Targets pop up in random spots for a short time. Tap them before they hide.',
+        pitch: 'A quick reaction game for athletes warming up. Targets pop up in random spots for a short time. Tap them before they hide.',
         uses: ['Visible', 'Clock', 'MoveTo random', 'Touched', 'score and a timer'],
         stretch: 'A "bomb" target that costs you points.',
+        markets: ['athletes', 'gamers'],
       },
       {
         title: 'Maze run',
-        pitch: 'Guide your character to the goal with arrow buttons without touching the walls.',
+        pitch: 'A calm puzzle for students on a study break. Guide your character to the goal with arrow buttons without touching the walls.',
         uses: ['Buttons that change X and Y', 'CollidedWith walls (ImageSprites)', 'if', 'timer', 'procedures'],
         stretch: 'Tilt controls with the AccelerometerSensor (Toolbox step).',
+        markets: ['students', 'families'],
       },
       {
         title: 'Endless runner (lite)',
-        pitch: 'Obstacles slide in from the right. Tap to jump over them. How far can you get?',
+        pitch: 'A short game for shop customers waiting in line. Obstacles slide in from the right. Tap to jump over them. How far can you get?',
         uses: ['Heading 180 + Speed', 'MoveTo to reset obstacles', 'Clock for the jump', 'score', 'gameOver procedure'],
         stretch: 'Two kinds of obstacles with different speeds.',
+        markets: ['shops', 'gamers'],
       },
     ],
     steps: [
       {
         title: 'Pick an idea and pitch it',
+        short: 'Choose one idea card, or a small idea of your own, and write your pitch in the planner.',
         body:
-          'Look at the **idea cards** below, or invent your own game of the same size. As a company, choose ONE. Write your pitch in the **planner card** in AppVenture. Your twist is what makes it yours: a theme, a rule, or a control. Get a thumbs-up from your teacher before you build.',
-        simple: 'Choose one idea card, or a small idea of your own. Write your pitch in the planner. Ask your teacher to approve it.',
+          'Look at the **idea cards** below. You can also invent your own game of the same size. As a company, choose ONE that your customers would want.\n\nWrite your pitch in the **planner card** in AppVenture. Your twist makes the game yours: a theme, a rule or a control.\n\nAsk your teacher to approve the plan before you build.',
         frames: [
           'It\'s a game where you ___.',
           'Over and over, the player ___. (core loop)',
@@ -694,9 +723,9 @@ export const GAMES_LESSONS: Lesson[] = [
       },
       {
         title: 'Plan the work',
+        short: 'List at most 3 MUST features and a NICE list in the planner, then choose a Builder and a Navigator.',
         body:
-          'In the planner, list **at most 3 MUST features**: the smallest game that is still fun. Put everything else on the **NICE** list. Then choose roles: one **Builder** (hands on the mouse) and one **Navigator** (reads the plan, spots mistakes). Swap roles every sprint and record it in the contribution log.',
-        simple: 'Write up to 3 MUST features and a NICE list. Pick who is Builder and who is Navigator. Switch every sprint.',
+          'The **MUST** features are the smallest game that is still fun. Everything else goes on the **NICE** list.\n\nThe **Builder** uses the mouse. The **Navigator** reads the plan and looks for mistakes.\n\nSwap roles every sprint and record it in the contribution log.',
         frames: ['MUST 1: The player can ___.', 'MUST 2: The game keeps track of ___.', 'MUST 3: The game ends when ___.', 'NICE: ___'],
         stuck: ['Too many MUST features? Ask: "Is the game still a game without this?" If yes, it is NICE.'],
       },
@@ -704,17 +733,17 @@ export const GAMES_LESSONS: Lesson[] = [
         title: 'Paper test, then Sprint 1: something moves',
         editor: 'designer',
         day: 2,
+        short: 'Test your idea on paper for 10 minutes, then build the board, the player, the controls and one moving thing.',
         body:
-          'First, 10 minutes: draw your screen on paper and "play" it with paper pieces. Fix anything confusing. Then **Sprint 1**: build the board, the player, your controls, and one thing to dodge, catch, or tap. Plain colored balls are fine for now. Real art comes later.',
-        simple: 'Test your idea on paper for 10 minutes. Then build the board, the player and the controls. Add one thing that moves.',
+          'First, draw your screen on paper and "play" it with paper pieces. Fix anything confusing.\n\nThen **Sprint 1**: build the board, the player and your controls. Add one thing to dodge, catch or tap.\n\nPlain colored balls are fine for now. Real art comes later.',
         check: 'Done when: you can control the player on your phone, and one object moves.',
       },
       {
         title: 'Toolbox: blocks you may want',
         editor: 'blocks',
+        short: 'Read the four new tools and use only the ones your plan needs.',
         body:
-          'Some games need a few new tools. Use only what your plan needs.\n\n- **Sound**: upload a short clip, add a Sound component, set its Source, then `call Sound1.Play`.\n- **Visible**: `set Coin.Visible to false` hides a sprite.\n- **Which sprite hit me?** `if other = Coin` (Logic =) inside CollidedWith.\n- **Tilt**: an AccelerometerSensor gives `xAccel`. Move the player by it. If it goes the wrong way, change − to +.',
-        simple: 'New tools: Sound plays a clip. Visible hides things. "other = Coin" checks what you hit. Tilt uses the AccelerometerSensor.',
+          '- **Sound**: upload a short clip, add a Sound component, set its Source, then `call Sound1.Play`.\n- **Visible**: `set Coin.Visible to false` hides a sprite.\n- **Which sprite hit me?** Use `if other = Coin` (Logic =) inside CollidedWith.\n- **Tilt**: an AccelerometerSensor gives `xAccel`. Move the player by it. If it goes the wrong way, change − to +.',
         blocks: [
           'when Player.CollidedWith other do',
           '  if other = Coin',
@@ -736,17 +765,17 @@ export const GAMES_LESSONS: Lesson[] = [
         title: 'Sprint 2: rules and state',
         editor: 'blocks',
         day: 3,
+        short: 'Add score, lives or a timer, add winning and losing, and build `startGame` and `endGame` procedures.',
         body:
-          'Add score, lives or a timer, how you win and lose, and a **Clock** game loop. Use **procedures** for big moments: `startGame` and `endGame`. Swap Builder and Navigator now. This sprint usually takes **two periods**. Write everything yourselves: you have done each piece before in Dodge It 2.0.',
-        simple: 'Add score, lives or a timer. Add winning and losing. Make startGame and endGame procedures. Switch roles.',
+          'Swap Builder and Navigator now. Add a **Clock** game loop. Use **procedures** for the big moments: `startGame` and `endGame`.\n\nThis sprint usually takes **two periods**. There are no blocks to copy. You built each part before in Dodge It 2.0.',
         check: 'Done when: a full round can start, end, and start again with everything reset.',
         stuck: ['Look back at resetGame and gameOver in Dodge It 2.0. Your game needs the same kinds of procedures.'],
       },
       {
         title: 'When you are stuck',
+        short: 'Use these five steps in order before you ask the teacher.',
         body:
-          'Use these steps in order before asking the teacher:\n\n1. **Read** the warning or error (the yellow ⚠ or red ✖ at the bottom left).\n2. **Test a smaller piece**: right-click a block → **Do It** to see its value on a connected phone.\n3. **Check names**: is it Enemy1 or Enmey1? Same tag spelling?\n4. **Ask another company** (1 minute).\n5. **Ask the teacher**, and say what you already tried.',
-        simple: 'Stuck? 1. Read the error. 2. Test one block with Do It. 3. Check spelling. 4. Ask another company. 5. Ask the teacher.',
+          '1. **Read** the warning or error. Look for the yellow ⚠ or red ✖ at the bottom left.\n2. **Test a smaller part**: right-click a block and choose **Do It** to see its value on a connected phone.\n3. **Check names**: is it Enemy1 or Enmey1? Is the tag spelled the same?\n4. **Ask another company** for 1 minute.\n5. **Ask the teacher**, and say what you already tried.',
         newBlocks: [{ name: 'Do It', where: 'right-click any block (phone connected)', what: 'Runs that one block now and shows the result.' }],
         frames: ['We are stuck on ___. We already tried ___.'],
       },
@@ -754,9 +783,9 @@ export const GAMES_LESSONS: Lesson[] = [
         title: 'Playtest with another company',
         editor: 'phone',
         day: 5,
+        short: 'Swap phones with another company, watch quietly while they play, then make the top 2 fixes.',
         body:
-          'Swap phones with another company. Watch **quietly** while they play. Then ask the three questions below and write down the answers. As a team, pick the **top 2 fixes** and make them. Balance difficulty by changing speeds, sizes, and timer lengths.',
-        simple: 'Let another company play. Watch and do not help. Ask the questions. Fix the 2 most important things.',
+          'Do not help the testers. You learn more when you only watch.\n\nAfter they play, ask the three questions below and write down the answers. As a team, pick the **top 2 fixes** and make them.\n\nTo balance the difficulty, change speeds, sizes and timer lengths.',
         frames: [
           'Tester: The most fun part was ___.',
           'Tester: I got confused when ___.',
@@ -767,9 +796,9 @@ export const GAMES_LESSONS: Lesson[] = [
       {
         title: 'Sprint 3: polish and submit',
         day: 6,
+        short: 'Polish the game with real art, a sound and instructions, then submit it with your contribution log.',
         body:
-          'Swap roles again. Add real art, a sound, and an instructions Label that hides (Visible false) when the game starts. Only then try one NICE feature. Clean up blocks (right-click → Clean up Blocks). Export the `.aia` and submit it. In the notes, write what you changed after playtesting. Fill in the contribution log for each partner.',
-        simple: 'Add real pictures, a sound, and instructions. Try one NICE feature. Clean up your blocks. Submit and fill in who did what.',
+          'Swap roles again. Add an instructions Label that hides (Visible false) when the game starts. Only then try one NICE feature.\n\nClean up with right-click → **Clean up Blocks**. Export the `.aia` and submit it.\n\nIn the notes, write what you changed after playtesting. Fill in the contribution log for each partner.',
         check: 'Done when: someone new can open the app, read how to play, and finish a round without your help.',
         frames: ['After playtesting we changed ___ because the tester ___.'],
       },
@@ -779,7 +808,7 @@ export const GAMES_LESSONS: Lesson[] = [
       { need: 'iPhone', fallback: 'Sprites, Clock, TinyDB and Sound work in the iOS Companion.' },
     ],
     challenge: {
-      title: 'Bonus: Level up the design',
+      title: 'Bonus: A new way to play',
       body:
         'Add one feature from your NICE list that changes how the game plays: a second level with a new layout, a power-up, or tilt controls. In your notes, explain how playtesters reacted to it.',
     },
@@ -787,13 +816,13 @@ export const GAMES_LESSONS: Lesson[] = [
       {
         q: 'What is a game\'s "core loop"?',
         options: [
-          'The Clock.Timer block',
           'The main action the player repeats again and again',
+          'The Clock.Timer block',
           'A for-each loop in your blocks',
           'The final level',
         ],
-        answer: 1,
-        explain: 'The core loop is the repeating gameplay, like dodge → collect → speed up. If it is fun, the game is fun.',
+        answer: 0,
+        explain: 'The core loop is the action that repeats, like dodge, collect, speed up. If it is fun, the game is fun.',
       },
       {
         q: 'Your plan has 6 MUST features and it is day 4. What should you do?',
@@ -804,20 +833,24 @@ export const GAMES_LESSONS: Lesson[] = [
           'Skip playtesting',
         ],
         answer: 1,
-        explain: 'Cutting scope keeps the project finishable. A small working game beats a big broken one.',
+        explain: 'Cutting features keeps the project possible to finish. A small working game is better than a big broken one.',
       },
       {
-        q: 'Inside Player.CollidedWith you want to add a point ONLY when the player touches a Coin. Which test do you use?',
-        options: ['if Player.Visible', 'if other = Coin', 'if score = Coin', 'if Coin.Enabled'],
-        answer: 1,
-        explain: '"other" is the sprite you hit. Comparing it with Coin tells you it was the coin.',
+        q: 'Inside Player.CollidedWith, "if other = Coin" adds 1 point. The score is 4. The player touches Enemy1. What happens?',
+        options: ['The score becomes 5', 'The app shows an error', 'The score stays 4', 'The coin hides'],
+        answer: 2,
+        explain: '"other" is Enemy1, not Coin. The test is false, so no point is added.',
       },
       {
         q: 'At the end of each sprint, your game should be:',
-        options: ['Completely finished', 'Playable in some form, even if rough', 'Published to the Gallery', 'Exported to a new project'],
-        answer: 1,
-        explain: 'Ending each sprint with something playable means you always have a working version to test.',
+        options: ['Completely finished', 'Published to the Gallery', 'Exported to a new project', 'Playable in some form, even if rough'],
+        answer: 3,
+        explain: 'If each sprint ends with something playable, you always have a working version to test.',
       },
+    ],
+    reflect: [
+      { q: 'What did you change after the playtest, and why?', frame: 'We changed ___ because the tester …' },
+      { q: 'How could MUST and NICE lists help you plan something in real life?', frame: 'I could use MUST and NICE lists when …' },
     ],
     checks: [
       { kind: 'component', type: 'Canvas', label: 'Has a Canvas' },

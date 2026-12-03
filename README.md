@@ -29,14 +29,17 @@ concept check, and teacher notes. All of it lives in `src/curriculum/`.
 | Companies | Create one (name, slogan, logo builder) or join with a partner's invite code | See every company, its level, XP and path choices; reset a choice |
 | Lessons | Read steps, tick them off, take the quiz (auto-graded, XP when passed) | Preview every lesson with teacher notes and the list of auto-checks |
 | Builds | Upload the exported `.aia`. It's checked **in the browser** for the required components and blocks | Review queue: see the check results, write feedback, approve (awards XP) or return for changes |
-| Tree | Your logo sits on your current lesson, alongside every other company's | Counts show how many companies finished each lesson |
+| HQ and tree | Your company's headquarters grows a floor for every finished lesson, from a garage to a penthouse, on a street with every other company. The lesson map is one tab away | Counts show how many companies finished each lesson |
+| Markets and Pitch Day | Pick who you build for, get idea cards for that market, diversify later, write a pitch card, then invest play money in other companies | Open and close funding rounds, invest as the lead Shark. Pays company XP and badges, never grades |
+| Arcade and shop | Bank play time by finishing lessons, race in two mini games, win and buy App Buddy parts and title cards, save up for an item | Open or close the arcade, give play time |
+| Assignments | "My assignments" with due dates | Plan due dates on a calendar, post to Google Classroom, track missing and late work, send grades |
 
 A lesson is **complete** when **every member** passes the quiz (or the teacher excuses them) **and** the teacher approves the build.
 
 ### Supports built into every lesson
 - **One step at a time** with a "Test now" checkpoint, a "Stuck? Check this" box for the most common mistakes, and day markers for multi-period lessons.
 - **Fading scaffolds:** early lessons show full blocks; later ones use fill-in blanks (dashed slots) and words-only steps; every skill lesson ends with a required **Remix** described in words only, with hints revealed one at a time.
-- **Accommodations:** a 🔊 read-aloud button on every step and quiz question, a "Simpler words" toggle with a plain-language version of every step, sentence starters for written tasks, "If your device can't…" fallbacks, and teacher-provided starter project links for catch-up.
+- **Accommodations:** a 🔊 read-aloud button on every step and quiz question, one short instruction per step with the detail under "Why? / How?", display settings (fonts, text size, themes, high contrast, less motion, Portuguese), sentence starters for written tasks, "If your device can't…" fallbacks, and teacher-provided starter project links for catch-up.
 - **Capstones:** idea cards that only use skills the path taught, a plan (max 3 MUST features, roles) the teacher approves, per-day sprint goals with "Done when…" checks, a stuck protocol, and a partner contribution log.
 - **Solo Challenge:** after Launch Day every student builds a small app alone from a written spec, assessed individually. This is the transfer task.
 - **MA DLCS alignment:** see the Standards page (teachers) and `src/curriculum/alignment.ts`.
@@ -78,8 +81,8 @@ After changing the app, run `npm run build:appsscript` and commit `apps-script/i
 npm test
 ```
 
-Runs the server reliability tests (`tests/server.test.cjs`): the real `apps-script/Code.gs` against a stand-in for
-Google's services that can be made to fail. Browser tests live in `tests/browser/` and need Playwright:
+Runs the lesson style check, the server tests (the real `apps-script/Code.gs` against a stand-in for Google's
+services that can be made to fail) and the unit tests for the games, the HQ tower, due dates and display settings. Browser tests live in `tests/browser/` and need Playwright:
 
 ```bash
 npm run build:appsscript && node tests/dev-server.cjs
@@ -116,7 +119,10 @@ For local development against Firebase, copy `.env.example` to `.env.local` and 
 
 ## Editing the curriculum
 
-- Lessons: `src/curriculum/lessons-*.ts` (the `Lesson` type is in `src/types.ts`)
+- Lessons: `src/curriculum/lessons-*.ts` (the `Lesson` type is in `src/types.ts`). Follow the writing rules in
+  `docs/LESSON_SPEC.md`; `npm run validate` checks every lesson against them.
+- Markets and market idea cards: `src/game/markets.ts`, `src/game/marketIdeas.ts`
+- Shop items, title cards, badges, arcade settings: `src/game/catalog.ts`
 - Tree layout, prerequisites and branches: `src/curriculum/tree.ts`
 - XP levels and badges: `src/lib/progress.ts`
 - `.aia` auto-checks: each lesson's `checks` array. Kinds are `component`, `block`, `event`,

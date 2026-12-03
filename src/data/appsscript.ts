@@ -114,10 +114,50 @@ function call<T>(method: string, ...args: unknown[]): Promise<T> {
   return p
 }
 
+// ---- reads asked for in the same moment travel together in one trip
+const READS = new Set(['me', 'myClasses', 'snapshot', 'player', 'desk', 'myInvest'])
+let pendingReads: { method: string; args: unknown[]; resolve: (v: unknown) => void; reject: (e: unknown) => void }[] = []
+function read<T>(method: string, ...args: unknown[]): Promise<T> {
+  if (!READS.has(method)) return call<T>(method, ...args)
+  return new Promise<T>((resolve, reject) => {
+    pendingReads.push({ method, args, resolve: resolve as (v: unknown) => void, reject })
+    if (pendingReads.length === 1) setTimeout(flushReads, 15)
+  })
+}
+function flushReads() {
+  const batch = pendingReads.splice(0, 12)
+  if (pendingReads.length) setTimeout(flushReads, 0)
+  if (batch.length === 1) {
+    const b = batch[0]
+    call(b.method, ...b.args).then(b.resolve, b.reject)
+    return
+  }
+  call<({ ok?: unknown; err?: string })[]>('batch', batch.map((b) => [b.method, b.args])).then(
+    (answers) => batch.forEach((b, i) => ('err' in answers[i] ? b.reject(new Error(answers[i].err)) : b.resolve(answers[i].ok))),
+    // An older server has no "batch": fall back to one call each.
+    () => batch.forEach((b) => call(b.method, ...b.args).then(b.resolve, b.reject)),
+  )
+}
+
+/** Data the server put in the page itself, so the first screen needs no request at all. */
+interface Boot {
+  at: number
+  error?: string
+  me?: unknown
+  classes?: unknown
+  cid?: string
+  snapshot?: unknown
+  player?: unknown
+}
+const BOOT: Boot | null = (() => {
+  const b = (window as unknown as { __BOOT?: Boot }).__BOOT
+  return b && !b.error && b.me ? b : null
+})()
+
 const requestId = () => Math.random().toString(36).slice(2, 12) + Date.now().toString(36)
 
-import type { GameResult, Player, PlayerCard } from '../game/types'
-import type { HelpRequest } from '../types'
+import type { ArcadeFinish, GameResult, Player, PlayerCard } from '../game/types'
+import type { FundingRound, HelpRequest } from '../types'
 
 interface Snapshot {
   players?: PlayerCard[]
@@ -126,6 +166,7 @@ interface Snapshot {
   companies: Company[]
   submissions: Submission[]
   approvals: Approval[]
+  rounds?: FundingRound[]
 }
 
 /** A polled value shared by every subscriber. */
@@ -153,11 +194,21 @@ class Polled<T> {
     this.subs.forEach((cb) => cb(v))
   }
 
+  /** Start with a value that came with the page; the first check waits for the normal interval. */
+  seed(v: T) {
+    this.last = JSON.stringify(v)
+    this.value = v
+    this.seeded = true
+    return this
+  }
+  private seeded = false
+
   subscribe(cb: (v: T) => void): Unsub {
     this.subs.add(cb)
     if (this.value !== undefined) queueMicrotask(() => cb(this.value as T))
     if (!this.timer) {
-      void this.refresh()
+      if (this.seeded) this.seeded = false
+      else void this.refresh()
       this.timer = setInterval(() => {
         if (document.visibilityState === 'visible') void this.refresh()
       }, this.every)
@@ -195,7 +246,7 @@ type Me = UserProfile & { canTeach: boolean }
 export function createAppsScriptBackend(): Backend {
   const meStore: Polled<Me | null> = new Polled<Me | null>(
     () =>
-      call<Me>('me').catch((e) => {
+      read<Me>('me').catch((e) => {
         authError = e instanceof Error ? e.message : String(e)
         // Too busy to load the page: say so kindly and try again by itself in a few seconds.
         if (/very busy/.test(authError)) setTimeout(() => void meStore.refresh(), 4000 + Math.random() * 4000)
@@ -203,7 +254,7 @@ export function createAppsScriptBackend(): Backend {
       }),
     SLOW_POLL_MS,
   )
-  const classesStore = new Polled<ClassRoom[]>(() => call<ClassRoom[]>('myClasses'), SLOW_POLL_MS)
+  const classesStore = new Polled<ClassRoom[]>(() => read<ClassRoom[]>('myClasses'), SLOW_POLL_MS)
   const snapshots = new Map<string, Polled<Snapshot>>()
   let authError = ''
 
@@ -211,7 +262,7 @@ export function createAppsScriptBackend(): Backend {
   const playerOf = (cid: string) => {
     let s = players.get(cid)
     if (!s) {
-      s = new Polled<Player>(() => call<Player>('player', cid), 60_000)
+      s = new Polled<Player>(() => read<Player>('player', cid), 60_000)
       players.set(cid, s)
     }
     return s
@@ -225,7 +276,7 @@ export function createAppsScriptBackend(): Backend {
   const snap = (cid: string) => {
     let s = snapshots.get(cid)
     if (!s) {
-      s = new Polled<Snapshot>(() => call<Snapshot>('snapshot', cid))
+      s = new Polled<Snapshot>(() => read<Snapshot>('snapshot', cid))
       snapshots.set(cid, s)
     }
     return s
@@ -240,6 +291,18 @@ export function createAppsScriptBackend(): Backend {
         cb(v)
       }
     })
+  }
+  if (BOOT) {
+    meStore.seed(BOOT.me as Me)
+    classesStore.seed(BOOT.classes as ClassRoom[])
+    if (BOOT.cid && BOOT.snapshot) snap(BOOT.cid).seed(BOOT.snapshot as Snapshot)
+    if (BOOT.cid && BOOT.player) playerOf(BOOT.cid).seed(BOOT.player as Player)
+  }
+  /** A write that changes only one class: refresh just that class. */
+  const writeClass = async <T,>(cid: string, method: string, ...args: unknown[]): Promise<T> => {
+    const out = await call<T>(method, cid, ...args)
+    await snap(cid).refresh()
+    return out
   }
   /** Run a write, then refresh everything that might have changed. */
   const write = async <T,>(method: string, ...args: unknown[]): Promise<T> => {
@@ -267,21 +330,21 @@ export function createAppsScriptBackend(): Backend {
 
     createClass: (name) => write('createClass', name),
     joinClass: (code) => write('joinClass', code),
-    updateClass: (cid, patch) => write('updateClass', cid, patch),
+    updateClass: (cid, patch) => writeClass(cid, 'updateClass', patch),
     deleteClass: (cid) => write('deleteClass', cid),
     watchClass: (cid, cb) => watchSnap(cid, (s) => s.cls, cb),
     watchMyClasses: (cb) => classesStore.subscribe(cb),
     watchMembers: (cid, cb) => watchSnap(cid, (s) => [...(s.members ?? [])].sort((a, b) => a.name.localeCompare(b.name)), cb),
-    removeMember: (cid, uid) => write('removeMember', cid, uid),
+    removeMember: (cid, uid) => writeClass(cid, 'removeMember', uid),
 
     watchCompanies: (cid, cb) => watchSnap(cid, (s) => [...(s.companies ?? [])].sort((a, b) => a.createdAt - b.createdAt), cb),
     createCompany: (cid, data) => write('createCompany', cid, data),
     joinCompany: (cid, code) => write('joinCompany', cid, code),
-    leaveCompany: (cid, coid, uid) => write('leaveCompany', cid, coid, uid),
-    updateCompany: (cid, coid, patch) => write('updateCompany', cid, coid, patch),
-    chooseBranch: (cid, coid, branchId, lessonId) => write('chooseBranch', cid, coid, branchId, lessonId),
+    leaveCompany: (cid, coid, uid) => writeClass(cid, 'leaveCompany', coid, uid),
+    updateCompany: (cid, coid, patch) => writeClass(cid, 'updateCompany', coid, patch),
+    chooseBranch: (cid, coid, branchId, lessonId) => writeClass(cid, 'chooseBranch', coid, branchId, lessonId),
     recordQuiz: async (cid, coid, lessonId, uid, result) => {
-      const r = await write<GameResult | null>('recordQuiz', cid, coid, lessonId, uid, result)
+      const r = await writeClass<GameResult | null>(cid, 'recordQuiz', coid, lessonId, uid, result)
       if (r?.player) playerOf(cid).set(r.player)
       return r
     },
@@ -292,7 +355,7 @@ export function createAppsScriptBackend(): Backend {
       const desk = (cid: string, every: number) => {
         const k = cid + ':' + every
         let s = stores.get(k)
-        if (!s) stores.set(k, (s = new Polled<Answer>(() => call<Answer>('desk', cid), every)))
+        if (!s) stores.set(k, (s = new Polled<Answer>(() => read<Answer>('desk', cid), every)))
         return s
       }
       const after = async (cid: string, p: Promise<unknown>) => {
@@ -315,14 +378,44 @@ export function createAppsScriptBackend(): Backend {
       buy: (cid, item) => play(cid, 'buy', item),
       saveAvatar: (cid, avatar) => play(cid, 'saveAvatar', avatar),
       giveBadge: (cid, uid) => call('giveBadge', cid, uid),
+      setGoal: (cid, item) => play(cid, 'setGoal', item),
+      arcadeSync: async (cid) => {
+        playerOf(cid).set(await call<Player>('arcadeSync', cid))
+      },
+      arcadeStart: async (cid, game) => {
+        const r = await call<{ run: { runId: string; seconds: number; bank: number }; player: Player }>('arcadeStart', cid, game)
+        playerOf(cid).set(r.player)
+        return r.run
+      },
+      arcadeFinish: async (cid, runId, score) => {
+        const r = await call<{ result: ArcadeFinish; player: Player }>('arcadeFinish', cid, runId, score)
+        playerOf(cid).set(r.player)
+        return r.result
+      },
+      arcadeClass: async (cid, action, minutes) => {
+        await writeClass(cid, 'arcadeClass', action, minutes)
+      },
     },
-    savePlan: (cid, coid, lessonId, plan) => write('savePlan', cid, coid, lessonId, plan),
+    setMarket: (cid, coid, market, slot) => writeClass(cid, 'setMarket', coid, market, slot),
+    assign: async (cid, items) => {
+      await writeClass(cid, 'assign', items)
+    },
+    unassign: (cid, lessonId) => writeClass(cid, 'unassign', lessonId),
+    translate: (lang, texts) => call('translate', lang, texts),
+    pitch: {
+      watchRounds: (cid, cb) => watchSnap(cid, (s) => s.rounds ?? [], cb),
+      mine: (cid) => read('myInvest', cid),
+      open: (cid, opts) => writeClass(cid, 'roundOpen', opts),
+      invest: (cid, rid, alloc) => writeClass(cid, 'invest', rid, alloc),
+      close: (cid, rid) => writeClass(cid, 'roundClose', rid),
+    },
+    savePlan: (cid, coid, lessonId, plan) => writeClass(cid, 'savePlan', coid, lessonId, plan),
 
     // The server already limits students to their own company's submissions.
     watchSubmissions: (cid, _companyId, cb) =>
       watchSnap(cid, (s) => [...(s.submissions ?? [])].sort((a, b) => b.submittedAt - a.submittedAt), cb),
     // The id travels with the request, so a retried save can never store the same build twice.
-    submit: (cid, company, sub) => write('submit', cid, company.id, { ...sub, rid: requestId() }),
+    submit: (cid, company, sub) => writeClass(cid, 'submit', company.id, { ...sub, rid: requestId() }),
     storage: {
       info: () => call('dataInfo'),
       backupNow: () => call('backupNow'),
@@ -332,16 +425,19 @@ export function createAppsScriptBackend(): Backend {
       const known = snap(cid).current ?? (await call<Snapshot>('snapshot', cid))
       const sub = known.submissions?.find((x) => x.id === sid)
       const solo = !!(sub && getLesson(sub.lessonId)?.individual)
-      return write('review', cid, sid, review, solo)
+      return writeClass(cid, 'review', sid, review, solo)
     },
     authProblem: () => authError,
     watchApprovals: (cid, cb) => watchSnap(cid, (s) => s.approvals ?? [], cb),
     classroom: {
       listCourses: () => call('crListCourses'),
       importCourse: (courseId, classId) => write('crImportCourse', courseId, classId),
-      syncRoster: (cid) => write('crSyncRoster', cid),
-      createAssignments: (cid, items, publish) => write('crCreateAssignments', cid, items, publish),
-      pushGrades: (cid, grades) => write('crPushGrades', cid, grades),
+      syncRoster: (cid) => writeClass(cid, 'crSyncRoster'),
+      createAssignments: (cid, items, publish) => writeClass(cid, 'crCreateAssignments', items, publish),
+      pushGrades: (cid, grades) => writeClass(cid, 'crPushGrades', grades),
+      setDue: (cid, dues) => writeClass(cid, 'crSetDue', dues),
+      check: (cid) => writeClass(cid, 'crCheck'),
+      tracking: (cid, fresh) => call('crTracking', cid, !!fresh),
     },
   }
 }

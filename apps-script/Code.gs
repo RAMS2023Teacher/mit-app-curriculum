@@ -25,11 +25,34 @@ var ALLOWED_DOMAIN = 'holliston.k12.ma.us'
 
 function doGet() {
   var html = loadBundle_()
+  // Send the signed-in user's own data with the page, so the first screen needs no extra trips.
+  var boot = bootData_()
+  var tag = '<script>window.__BOOT=' + JSON.stringify(boot).replace(/</g, '\\u003c') + '</' + 'script>'
+  html = html.indexOf('<head>') !== -1 ? html.replace('<head>', function () { return '<head>' + tag }) : tag + html
   return HtmlService.createHtmlOutput(html)
     .setTitle('AppVenture')
     .setFaviconUrl(BUNDLE_URL.replace(/index\.html$/, 'favicon.png'))
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+}
+
+/** Who is opening the page, their classes, and (if they have exactly one class) that class and their game record. */
+function bootData_() {
+  try {
+    var email = email_()
+    var me = uidFor_(email)
+    var db = Store_()
+    var boot = { at: Date.now(), me: API_.me(db, me, email), classes: API_.myClasses(db, me, email) }
+    if (boot.classes.length === 1 && boot.me.role === 'student') {
+      var cid = boot.classes[0].id
+      boot.cid = cid
+      boot.snapshot = API_.snapshot(db, me, email, cid)
+      boot.player = API_.player(db, me, email, cid)
+    }
+    return boot
+  } catch (e) {
+    return { at: Date.now(), error: String((e && e.message) || e) }
+  }
 }
 
 function loadBundle_() {
@@ -317,7 +340,16 @@ function classBundle_(cid) {
       approvals: db.list('approvals/' + cid + '/'),
       // Classmates' public game info only: XP and avatar. (Up to a minute old; a student's own record is always fresh.)
       players: db.list('players/' + cid + '/').map(function (p) {
-        return { uid: p.uid, xp: p.xp, avatar: p.avatar }
+        // prog: lessonId → [mission started, build steps done] for the teacher's gradebook.
+        var prog = {}
+        for (var k in p.awards || {}) {
+          var t = k.split(':')
+          if (t[0] !== 'start' && t[0] !== 'step') continue
+          var pr = (prog[t[1]] = prog[t[1]] || [0, 0])
+          if (t[0] === 'start') pr[0] = 1
+          else pr[1]++
+        }
+        return { uid: p.uid, xp: p.xp, avatar: p.avatar, arcade: (p.arcade || {}).games || {}, prog: prog }
       }),
       emails: {},
     }
@@ -339,6 +371,10 @@ function invalidate_(paths) {
   var cache = CacheService.getScriptCache()
   paths.forEach(function (p) {
     var parts = p.split('/')
+    if (parts[0] === 'users') cache.removeAll(['who:' + parts[1], 'mc:' + parts[1]])
+    if (parts[0] === 'players') cache.remove('pl:' + parts[1] + ':' + parts[2])
+    // (The random part matters: two changes in the same millisecond must not look like one.)
+    if (parts[0] === 'classes') cache.put('ccv', String(Date.now()) + ':' + Math.random(), 21600) // class lists are stale
     var cid = parts[0] === 'classes' ? parts[1] : /^(members|companies|submissions|approvals)$/.test(parts[0]) ? parts[1] : null
     if (!cid || seen[cid]) return
     seen[cid] = 1
@@ -410,6 +446,12 @@ var Game = (function () {
 
   function newPlayer(uid) {
     return { uid: uid, xp: 0, spent: 0, awards: {}, log: [], quizFirst: {}, owned: {}, powerups: {}, shopLog: [], avatar: {}, avatarSet: false }
+  }
+
+  /** The arcade part of a player record, created the first time it is needed. */
+  function arcadeOf(p) {
+    if (!p.arcade) p.arcade = { bank: 0, runs: [], plays: 0, games: {}, gifts: 0 }
+    return p.arcade
   }
 
   /** Levels count all XP ever earned, so they never go down when XP is spent. */
@@ -537,7 +579,12 @@ var Game = (function () {
     }
     // Whole lesson complete: this student passed the quiz AND the build is approved.
     if (L && p.awards['quiz:' + ev.lesson] !== undefined && p.awards['ship:' + ev.lesson] !== undefined) {
-      if (award(p, 'done:' + ev.lesson, m.xp.done, 'Lesson complete: ' + name, out) && ctx.team) award(p, 'team:' + ev.lesson, 0, '', out)
+      if (award(p, 'done:' + ev.lesson, m.xp.done, 'Lesson complete: ' + name, out)) {
+        if (ctx.team) award(p, 'team:' + ev.lesson, 0, '', out)
+        // Finishing a lesson banks arcade play time (up to the cap).
+        const a = arcadeOf(p)
+        a.bank = Math.min(m.arcade.bankCap, a.bank + m.arcade.bankPerLesson)
+      }
     }
     checkBadges(p, m, out)
     out.level = levelOf(p.xp, m).n
@@ -554,6 +601,7 @@ var Game = (function () {
     if (r.type === 'level') return levelOf(p.xp, m).n >= r.n
     if (r.type === 'badge') return hasBadge(p, r.id)
     if (r.type === 'cost') return p.owned['part:' + key] !== undefined
+    if (r.type === 'game') return ((p.arcade && p.arcade.games[r.game]) || {}).best >= r.n
     return false
   }
 
@@ -566,6 +614,7 @@ var Game = (function () {
       return 'Earn the badge "' + (b ? b.name : r.id) + '"'
     }
     if (r.type === 'cost') return 'Buy for ' + r.n + ' XP'
+    if (r.type === 'game') return 'Score ' + r.n + ' in ' + (m.games[r.game] ? m.games[r.game].name : 'the arcade')
     return ''
   }
 
@@ -620,7 +669,90 @@ var Game = (function () {
     p.avatar = clean
     if (custom) p.avatarSet = true
   }
-  return { newPlayer, levelOf, spendable, hasBadge, stats, applyEvent, unlocked, howToGet, buy, defaultAvatar, setAvatar }
+
+  /** Pin something to save up for (a shop item), or clear it with "". */
+  function setGoal(p, item, m) {
+    if (!item) {
+      delete p.goal
+      return
+    }
+    const key = String(item).indexOf('part:') === 0 ? String(item).slice(5) : ''
+    const part = m.parts[key]
+    if (!part || part.rule.type !== 'cost') fail('You can only save up for something from the shop.')
+    if (p.owned[item] !== undefined) fail('You already own that.')
+    p.goal = item
+  }
+
+  // ---------------------------------------------------------------- arcade
+
+  /** Is this game open to the player yet? */
+  function gameUnlocked(p, gameId, m) {
+    const g = m.games[gameId]
+    if (!g) return false
+    return !g.unlockLevel || levelOf(p.xp, m).n >= g.unlockLevel
+  }
+
+  /** How long one race lasts for this player (Overtime adds seconds). */
+  function raceSeconds(p, gameId, m) {
+    return m.games[gameId].seconds + m.arcade.overtimeSeconds * (p.powerups.overtime || 0)
+  }
+
+  /** Add any class-wide gifts of play time this player has not had yet. `gifts` is the class's list of { at, secs }. */
+  function creditGifts(p, gifts, m) {
+    const a = arcadeOf(p)
+    for (const g of gifts || []) {
+      if (g.at > (a.gifts || 0)) {
+        a.bank = Math.min(m.arcade.bankCap, a.bank + g.secs)
+        a.gifts = g.at
+      }
+    }
+  }
+
+  /**
+   * Start a race. ctx = { now, open, runId }. The server calls this, so the clock and the run id
+   * cannot be faked by the page. Play time is taken from the bank now.
+   */
+  function arcadeStart(p, gameId, m, ctx) {
+    const g = m.games[gameId]
+    if (!g) fail('Unknown game.')
+    if (!ctx.open) fail('The arcade is closed right now. Your teacher opens it.')
+    if (!gameUnlocked(p, gameId, m)) fail(g.name + ' unlocks at level ' + g.unlockLevel + '.')
+    const a = arcadeOf(p)
+    const secs = raceSeconds(p, gameId, m)
+    if (a.bank < secs) fail('You need ' + secs + ' seconds of play time for a race. Finish a lesson to earn more.')
+    a.bank -= secs
+    a.runs = a.runs.filter(function (r) { return ctx.now - r.at < 15 * 60 * 1000 }).slice(-4)
+    a.runs.push({ id: ctx.runId, at: ctx.now, game: gameId, secs: secs })
+    return { runId: ctx.runId, seconds: secs, bank: a.bank }
+  }
+
+  /**
+   * Finish a race. ctx = { now, today }. Refused if the run is unknown or already used, if it ended
+   * too soon, or if the score is higher than the game allows.
+   */
+  function arcadeFinish(p, runId, score, m, ctx) {
+    const a = arcadeOf(p)
+    const run = a.runs.filter(function (r) { return r.id === runId })[0]
+    if (!run) fail('That race is not known or was already counted.')
+    const g = m.games[run.game]
+    const took = (ctx.now - run.at) / 1000
+    score = Math.floor(Number(score))
+    a.runs = a.runs.filter(function (r) { return r.id !== runId })
+    if (!(score >= 0) || took < run.secs - 3 || took > run.secs + 600 || score > run.secs * g.maxPerSecond) fail('That score could not be counted.')
+    const before = Object.keys(m.parts).filter(function (k) { return unlocked(p, k, m) })
+    const rec = a.games[run.game] || (a.games[run.game] = { best: 0, day: '', dayBest: 0 })
+    if (rec.day !== ctx.today) {
+      rec.day = ctx.today
+      rec.dayBest = 0
+    }
+    const newBest = score > rec.best
+    if (score > rec.dayBest) rec.dayBest = score
+    if (newBest) rec.best = score
+    a.plays = (a.plays || 0) + 1
+    const won = Object.keys(m.parts).filter(function (k) { return m.parts[k].rule.type === 'game' && before.indexOf(k) === -1 && unlocked(p, k, m) })
+    return { game: run.game, score: score, best: rec.best, dayBest: rec.dayBest, newBest: newBest, won: won }
+  }
+  return { newPlayer, arcadeOf, levelOf, spendable, hasBadge, stats, applyEvent, unlocked, howToGet, buy, defaultAvatar, setAvatar, setGoal, gameUnlocked, raceSeconds, creditGifts, arcadeStart, arcadeFinish }
 })()
 // </game-rules>
 
@@ -658,6 +790,35 @@ function helpGet_(db, cid) {
 function helpSave_(db, cid, doc) {
   db.set('help/' + cid, doc)
   CacheService.getScriptCache().put('help:' + cid, JSON.stringify(doc), 600)
+}
+
+// Funding rounds: one small record per class (rounds/<class>), mirrored in the cache like help requests,
+// so thirty students investing at once do not make the class summary rebuild.
+function roundsGet_(db, cid) {
+  var cache = CacheService.getScriptCache()
+  var hit = cache.get('rounds:' + cid)
+  if (hit) return JSON.parse(hit)
+  var doc = db.get('rounds/' + cid) || { rounds: {} }
+  cache.put('rounds:' + cid, JSON.stringify(doc), 600)
+  return doc
+}
+function roundsSave_(db, cid, doc) {
+  db.set('rounds/' + cid, doc)
+  CacheService.getScriptCache().put('rounds:' + cid, JSON.stringify(doc), 600)
+}
+/** What a viewer may see of the rounds: totals are hidden from students while a secret round is open. */
+function roundsFor_(doc, teacher) {
+  var out = []
+  for (var k in doc.rounds) {
+    var r = JSON.parse(JSON.stringify(doc.rounds[k]))
+    if (!teacher && r.status === 'open' && r.hide) {
+      r.totals = {}
+      r.backers = {}
+      r.shark = {}
+    }
+    out.push(r)
+  }
+  return out.sort(function (x, y) { return x.openedAt - y.openedAt })
 }
 
 function player_(db, cid, uid) {
@@ -749,6 +910,22 @@ function api(method, argsJson) {
   var args = JSON.parse(argsJson || '[]')
   var email = email_()
   var me = uidFor_(email)
+  if (method === 'batch') {
+    // Several reads in one trip. Each gets its own answer or error; one shared view of the data.
+    var calls = args[0] || []
+    assert_(calls.length <= 12, 'Too many at once.')
+    var shared = Store_()
+    return JSON.stringify(
+      calls.map(function (c) {
+        try {
+          assert_(MODES_[c[0]] === 'read', 'Only reads can be batched.')
+          return { ok: API_[c[0]].apply(null, [shared, me, email].concat(c[1] || [])) }
+        } catch (e) {
+          return { err: String((e && e.message) || e) }
+        }
+      }),
+    )
+  }
   if (!API_[method]) throw new Error('Unknown action: ' + method)
   var mode = MODES_[method] || 'write'
   // Reads take no lock. "slow" actions (Classroom, backups) lock only around their own saves.
@@ -769,6 +946,12 @@ var MODES_ = {
   player: 'read',
   desk: 'read',
   idle: 'read',
+  myInvest: 'read',
+  translate: 'slow',
+  roundClose: 'slow',
+  crTracking: 'slow',
+  crSetDue: 'slow',
+  crCheck: 'slow',
   crListCourses: 'read',
   backupNow: 'slow',
   crImportCourse: 'slow',
@@ -805,21 +988,30 @@ function mustBeInCompany_(db, me, cid, co) {
 
 var DEFAULT_SETTINGS = { maxCompanySize: 3, quizPassPercent: 70 }
 
+function meFresh_(db, me, email) {
+  var u = db.get('users/' + me)
+  if (!u) {
+    // First visit: create the account. Saves need the lock; re-check inside it.
+    u = withLock_(function (fresh) {
+      var x = fresh.get('users/' + me)
+      if (!x) {
+        x = { uid: me, email: email, name: '', role: null, classIds: [] }
+        fresh.set('users/' + me, x)
+      }
+      return x
+    })
+  }
+  return { uid: u.uid, email: u.email, name: u.name, role: u.role, classIds: u.classIds, canTeach: isTeacherEmail_(email), isOwner: isOwner_(email) }
+}
+
 var API_ = {
   me: function (db, me, email) {
-    var u = db.get('users/' + me)
-    if (!u) {
-      // First visit: create the account. Saves need the lock; re-check inside it.
-      u = withLock_(function (fresh) {
-        var x = fresh.get('users/' + me)
-        if (!x) {
-          x = { uid: me, email: email, name: '', role: null, classIds: [] }
-          fresh.set('users/' + me, x)
-        }
-        return x
-      })
-    }
-    return { uid: u.uid, email: u.email, name: u.name, role: u.role, classIds: u.classIds, canTeach: isTeacherEmail_(email), isOwner: isOwner_(email) }
+    var cache = CacheService.getScriptCache()
+    var hit = cache.get('who:' + me)
+    if (hit) return JSON.parse(hit)
+    var out = meFresh_(db, me, email)
+    cache.put('who:' + me, JSON.stringify(out), 120)
+    return out
   },
 
   setRole: function (db, me, email, role) {
@@ -844,12 +1036,25 @@ var API_ = {
   },
 
   myClasses: function (db, me) {
+    var cache = CacheService.getScriptCache()
+    var ver = cache.get('ccv') || '0'
+    var hit = cache.get('mc:' + me)
+    if (hit) {
+      var h = JSON.parse(hit)
+      if (h.ver === ver) {
+        if (h.teacher) backupTick_()
+        return h.list
+      }
+    }
     var u = db.get('users/' + me)
     if (!u) return []
     if (u.role === 'teacher') backupTick_()
-    return u.classIds
+    var list = u.classIds
       .map(function (cid) { return db.get('classes/' + cid) })
       .filter(function (c) { return !!c })
+    var json = JSON.stringify({ ver: ver, teacher: u.role === 'teacher', list: list })
+    if (json.length < 90000) cache.put('mc:' + me, json, 120)
+    return list
   },
 
   createClass: function (db, me, email, name) {
@@ -920,7 +1125,15 @@ var API_ = {
     } else {
       subs = subs.filter(function (s) { return s.companyId === mine.companyId })
     }
-    return { cls: b.cls, members: members, companies: b.companies, submissions: subs, approvals: b.approvals, players: b.players || [] }
+    return {
+      cls: b.cls,
+      members: members,
+      companies: b.companies,
+      submissions: subs,
+      approvals: b.approvals,
+      players: b.players || [],
+      rounds: roundsFor_(roundsGet_(db, cid), teacher),
+    }
   },
 
   /** Teacher home "Your data" card. Reads record names only. */
@@ -1042,6 +1255,31 @@ var API_ = {
     if (patch.name != null) co.name = clean_(patch.name, 28)
     if (patch.tagline != null) co.tagline = clean_(patch.tagline, 48)
     if (patch.logo) co.logo = patch.logo
+    if (patch.pitch) {
+      co.pitch = {
+        product: clean_(patch.pitch.product, 40),
+        oneLiner: clean_(patch.pitch.oneLiner, 140),
+        problem: clean_(patch.pitch.problem, 200),
+        ask: clean_(patch.pitch.ask, 200),
+        link: clean_(patch.pitch.link, 300),
+      }
+    }
+    db.set('companies/' + cid + '/' + coid, co)
+  },
+
+  /** A company picks who it builds for. slot 0 is its main market; slot 1 is the market it diversifies into. */
+  setMarket: function (db, me, email, cid, coid, market, slot) {
+    var co = company_(db, cid, coid)
+    mustBeInCompany_(db, me, cid, co)
+    var m = manifest_()
+    assert_(m.markets && m.markets.indexOf(market) !== -1, 'Unknown market.')
+    slot = slot ? 1 : 0
+    var markets = co.markets || (co.market ? [co.market] : [])
+    assert_(slot === 0 || markets.length >= 1, 'Pick your main market first.')
+    assert_(markets[1 - slot] !== market, 'Pick a different market from the one you already have.')
+    markets[slot] = market
+    co.markets = markets
+    co.market = markets[0]
     db.set('companies/' + cid + '/' + coid, co)
   },
 
@@ -1175,7 +1413,13 @@ var API_ = {
 
   /** A student's own game record (XP, level, badges, purchases, avatar). */
   player: function (db, me, email, cid) {
-    return player_(db, cid, me)
+    var cache = CacheService.getScriptCache()
+    var hit = cache.get('pl:' + cid + ':' + me)
+    if (hit) return JSON.parse(hit)
+    var p = player_(db, cid, me)
+    var json = JSON.stringify(p)
+    if (json.length < 90000) cache.put('pl:' + cid + ':' + me, json, 120)
+    return p
   },
 
   /** Mission accepted and build steps. Each can only be paid once, and the lesson and step must exist. */
@@ -1303,6 +1547,259 @@ var API_ = {
     } else if (wasApproved) db.del('approvals/' + cid + '/' + aid)
   },
 
+  // ------------------------------------------------------------ shop goal and arcade
+
+  /** "Save up for it": pin a shop item as a goal (or clear it with ""). */
+  setGoal: function (db, me, email, cid, item) {
+    assert_(isMember_(db, me, cid), 'You are not in this class.')
+    var player = player_(db, cid, me)
+    Game.setGoal(player, item, manifest_())
+    db.set('players/' + cid + '/' + me, player)
+    return gameResult_(player, [])
+  },
+
+  /** Start a race. The server keeps the clock and the run id, and takes the play time now. */
+  arcadeStart: function (db, me, email, cid, game) {
+    var c = cls_(db, cid)
+    assert_(isMember_(db, me, cid), 'The arcade is only open in your own class.')
+    var m = manifest_()
+    var player = player_(db, cid, me)
+    Game.creditGifts(player, c.arcadeGifts, m)
+    var out = Game.arcadeStart(player, String(game), m, { now: Date.now(), open: (c.arcadeUntil || 0) > Date.now(), runId: id_() })
+    db.set('players/' + cid + '/' + me, player)
+    return { run: out, player: player }
+  },
+
+  arcadeFinish: function (db, me, email, cid, runId, score) {
+    assert_(isMember_(db, me, cid), 'You are not in this class.')
+    var player = player_(db, cid, me)
+    var out = Game.arcadeFinish(player, String(runId), score, manifest_(), { now: Date.now(), today: today_() })
+    db.set('players/' + cid + '/' + me, player)
+    return { result: out, player: player }
+  },
+
+  /** Adds any class gift of play time to the student's bank (called when they open the arcade). */
+  arcadeSync: function (db, me, email, cid) {
+    var c = cls_(db, cid)
+    assert_(isMember_(db, me, cid), 'You are not in this class.')
+    var player = player_(db, cid, me)
+    var before = JSON.stringify(player.arcade || null)
+    Game.creditGifts(player, c.arcadeGifts, manifest_())
+    if (JSON.stringify(player.arcade || null) !== before) db.set('players/' + cid + '/' + me, player)
+    return player
+  },
+
+  /** Teacher: open the arcade for N minutes, close it, or give everyone 5 minutes of play. */
+  arcadeClass: function (db, me, email, cid, action, minutes) {
+    assert_(isTeacherOf_(db, me, cid), 'Only the teacher can open the arcade.')
+    var c = cls_(db, cid)
+    if (action === 'open') c.arcadeUntil = Date.now() + Math.max(5, Math.min(180, Number(minutes) || 60)) * 60000
+    else if (action === 'close') c.arcadeUntil = 0
+    else if (action === 'gift') {
+      // One small note on the class; each student's bank picks it up when they next open the arcade.
+      c.arcadeGifts = (c.arcadeGifts || []).filter(function (g) { return Date.now() - g.at < 30 * 86400000 }).slice(-9)
+      c.arcadeGifts.push({ at: Date.now(), secs: Math.max(1, Math.min(15, Number(minutes) || 5)) * 60 })
+    } else assert_(false, 'Unknown action.')
+    db.set('classes/' + cid, c)
+    return { arcadeUntil: c.arcadeUntil || 0 }
+  },
+
+  // ------------------------------------------------------------ Pitch Day: funding rounds
+
+  /** Teacher opens a funding round. Every student gets the same play money; the teacher is the lead Shark. */
+  roundOpen: function (db, me, email, cid, opts) {
+    assert_(isTeacherOf_(db, me, cid), 'Only the teacher can open a funding round.')
+    opts = opts || {}
+    var doc = db.get('rounds/' + cid) || { rounds: {} }
+    for (var k in doc.rounds) assert_(doc.rounds[k].status !== 'open', 'Close the open round first.')
+    var num = function (v, d, lo, hi) { v = Math.round(Number(v)); return v >= lo && v <= hi ? v : d }
+    var r = {
+      id: id_(),
+      name: clean_(opts.name, 40) || 'Pitch Day',
+      status: 'open',
+      budget: num(opts.budget, 1000, 100, 100000),
+      sharkBudget: num(opts.sharkBudget, 5000, 0, 1000000),
+      goal: num(opts.goal, 2000, 0, 10000000),
+      hide: opts.hide !== false, // totals stay secret until the round closes, unless the teacher shows them live
+      openedAt: Date.now(),
+      closedAt: 0,
+      totals: {},
+      backers: {},
+      shark: {},
+    }
+    doc.rounds[r.id] = r
+    roundsSave_(db, cid, doc)
+    return r
+  },
+
+  /**
+   * Invest play money in other companies. `alloc` is { companyId: dollars }.
+   * The whole allocation is replaced each time, so students can change their minds until the round closes.
+   */
+  invest: function (db, me, email, cid, rid, alloc) {
+    var doc = db.get('rounds/' + cid) || { rounds: {} }
+    var r = doc.rounds[rid]
+    assert_(r && r.status === 'open', 'That funding round is not open.')
+    var b = classBundle_(cid)
+    var teacher = b.cls && b.cls.teacherId === me
+    var mine = b.members.filter(function (x) { return x.uid === me })[0]
+    assert_(teacher || mine, 'You are not in this class.')
+    var known = {}
+    b.companies.forEach(function (c) { known[c.id] = c })
+    var clean = {}
+    var sum = 0
+    for (var coid in alloc || {}) {
+      var amt = Math.round(Number(alloc[coid]))
+      if (!(amt > 0)) continue
+      assert_(known[coid], 'That company is not in this class.')
+      assert_(teacher || known[coid].memberIds.indexOf(me) === -1, 'You cannot invest in your own company.')
+      assert_(amt % 10 === 0, 'Invest in steps of $10.')
+      clean[coid] = amt
+      sum += amt
+    }
+    var budget = teacher ? r.sharkBudget : r.budget
+    assert_(sum <= budget, 'That is $' + (sum - budget) + ' more than you have to invest.')
+    var path = 'invest/' + cid + '/' + rid + '/' + (teacher ? 'shark' : me)
+    var old = (db.get(path) || { alloc: {} }).alloc
+    // Keep running totals on the round, so nobody has to add up every student's record.
+    var ids = {}
+    for (var a in old) ids[a] = 1
+    for (var c2 in clean) ids[c2] = 1
+    for (var id in ids) {
+      var was = old[id] || 0
+      var now = clean[id] || 0
+      if (teacher) r.shark[id] = now
+      r.totals[id] = (r.totals[id] || 0) - was + now
+      r.backers[id] = (r.backers[id] || 0) - (was > 0 ? 1 : 0) + (now > 0 ? 1 : 0)
+    }
+    db.set(path, { alloc: clean, at: Date.now() })
+    roundsSave_(db, cid, doc)
+    return { alloc: clean, left: budget - sum }
+  },
+
+  /** A student's (or the Shark's) own investments in every round of this class. */
+  myInvest: function (db, me, email, cid) {
+    var b = classBundle_(cid)
+    var teacher = b.cls && b.cls.teacherId === me
+    var doc = roundsGet_(db, cid)
+    var out = {}
+    for (var rid in doc.rounds) {
+      var rec = db.get('invest/' + cid + '/' + rid + '/' + (teacher ? 'shark' : me))
+      if (rec) out[rid] = rec.alloc
+    }
+    return out
+  },
+
+  /**
+   * Teacher closes the round. Funding pays company XP and badges only (never grades):
+   * reached the goal +100, most raised +150, the Shark's biggest investment +50.
+   */
+  roundClose: function (db, me, email, cid, rid) {
+    assert_(isTeacherOf_(db, me, cid), 'Only the teacher can close a funding round.')
+    var m = manifest_()
+    return withLock_(function (fresh) {
+      fresh.loadAll()
+      var doc = fresh.get('rounds/' + cid) || { rounds: {} }
+      var r = doc.rounds[rid]
+      assert_(r && r.status === 'open', 'That funding round is not open.')
+      var companies = fresh.list('companies/' + cid + '/')
+      var top = 0
+      var sharkTop = 0
+      companies.forEach(function (c) {
+        top = Math.max(top, r.totals[c.id] || 0)
+        sharkTop = Math.max(sharkTop, r.shark[c.id] || 0)
+      })
+      r.results = {}
+      var gift = function (uid, badge) {
+        var p = player_(fresh, cid, uid)
+        var out = Game.applyEvent(p, { t: 'gift', badge: badge }, m, { now: Date.now(), trusted: true })
+        if (out.badges.length) fresh.set('players/' + cid + '/' + uid, p)
+      }
+      var winners = {}
+      companies.forEach(function (c) {
+        var raised = r.totals[c.id] || 0
+        var tags = []
+        var xp = 0
+        if (r.goal > 0 && raised >= r.goal) { tags.push('funded'); xp += 100 }
+        if (top > 0 && raised === top) { tags.push('top'); xp += 150; winners[c.id] = 1 }
+        if (sharkTop > 0 && (r.shark[c.id] || 0) === sharkTop) { tags.push('shark'); xp += 50 }
+        r.results[c.id] = { raised: raised, backers: r.backers[c.id] || 0, shark: r.shark[c.id] || 0, xp: xp, tags: tags }
+        if (xp > 0) {
+          c.bonus = (c.bonus || []).filter(function (x) { return x.id !== rid })
+          c.bonus.push({ id: rid, label: r.name, xp: xp })
+          fresh.set('companies/' + cid + '/' + c.id, c)
+        }
+        if (tags.indexOf('funded') !== -1) c.memberIds.forEach(function (u) { gift(u, 'funded') })
+        if (tags.indexOf('shark') !== -1) c.memberIds.forEach(function (u) { gift(u, 'shark') })
+      })
+      // Students who backed the top-funded company spotted a winner.
+      fresh.names().forEach(function (n) {
+        var p = n.split('/')
+        if (p[0] !== 'invest' || p[1] !== cid || p[2] !== rid || p[3] === 'shark') return
+        var rec = fresh.get(n)
+        for (var coid in rec.alloc) if (winners[coid] && rec.alloc[coid] > 0) return gift(p[3], 'investor')
+      })
+      r.status = 'closed'
+      r.closedAt = Date.now()
+      roundsSave_(fresh, cid, doc)
+      return r
+    })
+  },
+
+  // ------------------------------------------------------------ assignments (with or without Google Classroom)
+
+  /** Teacher assigns lessons to the class with optional due dates: items = [{ lessonId, due: 'YYYY-MM-DD' | '' }]. */
+  assign: function (db, me, email, cid, items) {
+    assert_(isTeacherOf_(db, me, cid), 'Only the teacher can assign lessons.')
+    var c = cls_(db, cid)
+    var m = manifest_()
+    c.assignments = c.assignments || {}
+    ;(items || []).forEach(function (it) {
+      assert_(m.lessons[it.lessonId], 'Unknown lesson.')
+      var due = /^\d{4}-\d{2}-\d{2}$/.test(String(it.due || '')) ? it.due : ''
+      var prev = c.assignments[it.lessonId]
+      c.assignments[it.lessonId] = { due: due, at: prev ? prev.at : Date.now() }
+    })
+    db.set('classes/' + cid, c)
+    return c.assignments
+  },
+
+  unassign: function (db, me, email, cid, lessonId) {
+    assert_(isTeacherOf_(db, me, cid), 'Only the teacher can change assignments.')
+    var c = cls_(db, cid)
+    if (c.assignments) delete c.assignments[lessonId]
+    db.set('classes/' + cid, c)
+  },
+
+  // ------------------------------------------------------------ translation
+
+  /** Translate page text for the Display settings language choice. Cached, so each sentence is only translated once. */
+  translate: function (db, me, email, lang, texts) {
+    assert_(lang === 'pt', 'That language is not available yet.')
+    assert_(Array.isArray(texts) && texts.length <= 80, 'Too many at once.')
+    var cache = CacheService.getScriptCache()
+    var keyOf = function (t) {
+      return 'tr:' + lang + ':' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t)).slice(0, 22)
+    }
+    var keys = texts.map(function (t) { return keyOf(String(t).slice(0, 600)) })
+    var have = keys.length ? cache.getAll(keys) : {}
+    var started = Date.now()
+    var fresh = {}
+    var out = texts.map(function (t, i) {
+      if (have[keys[i]] != null) return have[keys[i]]
+      if (Date.now() - started > 8000) return '' // out of time: the page keeps the English and asks again later
+      try {
+        var tr = LanguageApp.translate(String(t).slice(0, 600), 'en', lang)
+        fresh[keys[i]] = tr
+        return tr
+      } catch (e) {
+        return ''
+      }
+    })
+    if (Object.keys(fresh).length) cache.putAll(fresh, 21600)
+    return out
+  },
+
   // ------------------------------------------------------------ Google Classroom
 
   crListCourses: function (db, me, email) {
@@ -1354,7 +1851,14 @@ var API_ = {
     var c = cls_(db, cid)
     assert_(c.classroom, 'Link this class to Google Classroom first.')
     var courseId = c.classroom.courseId
-    var topicId = c.classroom.topicId || Classroom.Courses.Topics.create({ name: 'AppVenture' }, courseId).topicId
+    var topicId = c.classroom.topicId
+    if (!topicId) {
+      try {
+        topicId = Classroom.Courses.Topics.create({ name: 'AppVenture' }, courseId).topicId
+      } catch (e0) {
+        topicId = ''
+      }
+    }
     var base = ScriptApp.getService().getUrl()
     var results = []
     var made = {}
@@ -1365,8 +1869,7 @@ var API_ = {
           results.push({ lessonId: it.lessonId, ok: true, error: 'Already created' })
           return
         }
-        var cw = Classroom.Courses.CourseWork.create(
-          {
+        var body = {
             title: clean_(it.title, 200),
             description: clean_(it.description, 4000),
             materials: [{ link: { url: base + '#/class/' + cid + '/lesson/' + it.lessonId, title: 'Open in AppVenture' } }],
@@ -1374,10 +1877,21 @@ var API_ = {
             state: publish ? 'PUBLISHED' : 'DRAFT',
             maxPoints: Number(it.points) || 100,
             topicId: topicId,
-          },
-          courseId,
-        )
-        made[it.lessonId] = { id: cw.id, link: cw.alternateLink, points: Number(it.points) || 100 }
+          }
+        var due = dueParts_(it.due)
+        if (due) {
+          body.dueDate = due.dueDate
+          body.dueTime = due.dueTime
+        }
+        var cw
+        try {
+          cw = Classroom.Courses.CourseWork.create(body, courseId)
+        } catch (e1) {
+          // Google sometimes refuses the topic; post without it rather than fail.
+          delete body.topicId
+          cw = Classroom.Courses.CourseWork.create(body, courseId)
+        }
+        made[it.lessonId] = { id: cw.id, link: cw.alternateLink, points: Number(it.points) || 100, due: due ? it.due : '', state: body.state, postedAt: Date.now() }
         results.push({ lessonId: it.lessonId, ok: true })
       } catch (e) {
         results.push({ lessonId: it.lessonId, ok: false, error: String(e.message || e) })
@@ -1387,10 +1901,128 @@ var API_ = {
     withLock_(function (fresh) {
       var cc = cls_(fresh, cid)
       cc.classroom.topicId = topicId
-      for (var k in made) cc.classroom.coursework[k] = made[k]
+      cc.assignments = cc.assignments || {}
+      for (var k in made) {
+        cc.classroom.coursework[k] = made[k]
+        // Posting a lesson also assigns it in AppVenture, with the same due date.
+        cc.assignments[k] = { due: made[k].due || (cc.assignments[k] || {}).due || '', at: (cc.assignments[k] || {}).at || Date.now() }
+      }
       fresh.set('classes/' + cid, cc)
     })
     return results
+  },
+
+  /** Change due dates: dues = { lessonId: 'YYYY-MM-DD' | '' }. Updates AppVenture and any posted Classroom work. */
+  crSetDue: function (db, me, email, cid, dues) {
+    assert_(isTeacherOf_(db, me, cid), 'Only the teacher can change due dates.')
+    var c = cls_(db, cid)
+    var errors = []
+    for (var lessonId in dues || {}) {
+      var cw = c.classroom && c.classroom.coursework[lessonId]
+      if (!cw) continue
+      try {
+        var parts = dueParts_(dues[lessonId])
+        // An empty body clears the due date in Classroom.
+        Classroom.Courses.CourseWork.patch(parts || {}, c.classroom.courseId, cw.id, { updateMask: 'dueDate,dueTime' })
+      } catch (e) {
+        errors.push(lessonId + ': ' + String(e.message || e))
+      }
+    }
+    withLock_(function (fresh) {
+      var cc = cls_(fresh, cid)
+      cc.assignments = cc.assignments || {}
+      for (var id in dues) {
+        var due = /^\d{4}-\d{2}-\d{2}$/.test(String(dues[id] || '')) ? dues[id] : ''
+        cc.assignments[id] = { due: due, at: (cc.assignments[id] || {}).at || Date.now() }
+        if (cc.classroom && cc.classroom.coursework[id]) cc.classroom.coursework[id].due = due
+      }
+      fresh.set('classes/' + cid, cc)
+    })
+    return { errors: errors }
+  },
+
+  /** Re-read each posted assignment from Classroom: picks up changed points, dates and state, and frees ones deleted there. */
+  crCheck: function (db, me, email, cid) {
+    classroomReady_(email)
+    assert_(isTeacherOf_(db, me, cid), 'Only the teacher can do this.')
+    var c = cls_(db, cid)
+    assert_(c.classroom, 'Link this class to Google Classroom first.')
+    var seen = {}
+    var gone = []
+    for (var lessonId in c.classroom.coursework) {
+      var cw = c.classroom.coursework[lessonId]
+      try {
+        var live = Classroom.Courses.CourseWork.get(c.classroom.courseId, cw.id)
+        seen[lessonId] = { points: live.maxPoints || cw.points, state: live.state || cw.state, due: live.dueDate ? dueString_(live.dueDate, live.dueTime) : '' }
+      } catch (e) {
+        if (/not found|404|deleted/i.test(String(e.message || e))) gone.push(lessonId)
+      }
+    }
+    withLock_(function (fresh) {
+      var cc = cls_(fresh, cid)
+      for (var id in seen) if (cc.classroom.coursework[id]) for (var k in seen[id]) cc.classroom.coursework[id][k] = seen[id][k]
+      gone.forEach(function (id) { delete cc.classroom.coursework[id] })
+      fresh.set('classes/' + cid, cc)
+    })
+    CacheService.getScriptCache().remove('crw:' + cid + ':n')
+    return { checked: Object.keys(seen).length, gone: gone }
+  },
+
+  /**
+   * Who has turned in what, read from Classroom: per student and assignment, one of
+   * graded / done / late / missing / assigned. Kept for 2 minutes so the page opens at once; `fresh` forces a re-read.
+   */
+  crTracking: function (db, me, email, cid, fresh) {
+    classroomReady_(email)
+    assert_(isTeacherOf_(db, me, cid), 'Only the teacher can see this.')
+    if (!fresh) {
+      var hit = bigGet_('crw:' + cid)
+      if (hit) return JSON.parse(hit)
+    }
+    var c = cls_(db, cid)
+    assert_(c.classroom, 'Link this class to Google Classroom first.')
+    var courseId = c.classroom.courseId
+    var byWork = {}
+    for (var lessonId in c.classroom.coursework) byWork[c.classroom.coursework[lessonId].id] = lessonId
+    // Two paged calls cover the whole course: every assignment, and every submission.
+    var works = {}
+    var token
+    do {
+      var res = Classroom.Courses.CourseWork.list(courseId, { pageSize: 100, pageToken: token })
+      ;(res.courseWork || []).forEach(function (w) { works[w.id] = w })
+      token = res.nextPageToken
+    } while (token)
+    var subs = []
+    token = undefined
+    do {
+      var r2 = Classroom.Courses.CourseWork.StudentSubmissions.list(courseId, '-', { pageSize: 100, pageToken: token })
+      subs = subs.concat(r2.studentSubmissions || [])
+      token = r2.nextPageToken
+    } while (token)
+    var b = classBundle_(cid)
+    db.loadAll()
+    var uidOf = {}
+    b.members.forEach(function (m) {
+      var u = db.get('users/' + m.uid)
+      if (u && u.gid) uidOf[u.gid] = m.uid
+    })
+    var now = Date.now()
+    var students = {}
+    subs.forEach(function (sub) {
+      var lesson = byWork[sub.courseWorkId]
+      var uid = uidOf[sub.userId]
+      var w = works[sub.courseWorkId]
+      if (!lesson || !uid || !w) return
+      var dueMs = w.dueDate ? Date.UTC(w.dueDate.year, w.dueDate.month - 1, w.dueDate.day, (w.dueTime || {}).hours || 0, (w.dueTime || {}).minutes || 0) : 0
+      var state = 'assigned'
+      if (sub.state === 'RETURNED' && sub.assignedGrade != null) state = 'graded'
+      else if (sub.state === 'RETURNED' || sub.state === 'TURNED_IN') state = sub.late ? 'late' : 'done'
+      else if (dueMs && dueMs < now) state = 'missing'
+      ;(students[uid] = students[uid] || {})[lesson] = { state: state, grade: sub.assignedGrade != null ? sub.assignedGrade : sub.draftGrade != null ? sub.draftGrade : null, link: sub.alternateLink || '' }
+    })
+    var out = { at: now, students: students }
+    bigPut_('crw:' + cid, JSON.stringify(out), 120)
+    return out
   },
 
   crPushGrades: function (db, me, email, cid, grades) {
@@ -1460,6 +2092,24 @@ var API_ = {
     })
     return out
   },
+}
+
+/** 'YYYY-MM-DD' → Classroom's dueDate + dueTime for 11:59 PM local time (given in UTC). Past or empty dates give null. */
+function dueParts_(due) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(due || ''))) return null
+  var p = String(due).split('-').map(Number)
+  var local = new Date(p[0], p[1] - 1, p[2], 23, 59, 0)
+  if (local.getTime() < Date.now()) return null
+  return {
+    dueDate: { year: local.getUTCFullYear(), month: local.getUTCMonth() + 1, day: local.getUTCDate() },
+    dueTime: { hours: local.getUTCHours(), minutes: local.getUTCMinutes() },
+  }
+}
+/** Classroom's dueDate + dueTime (given in UTC) → the local day 'YYYY-MM-DD'. The opposite of dueParts_. */
+function dueString_(d, t) {
+  var two = function (n) { return (n < 10 ? '0' : '') + n }
+  var local = new Date(Date.UTC(d.year, d.month - 1, d.day, (t && t.hours) || 0, (t && t.minutes) || 0))
+  return local.getFullYear() + '-' + two(local.getMonth() + 1) + '-' + two(local.getDate())
 }
 
 function classroomReady_(email) {

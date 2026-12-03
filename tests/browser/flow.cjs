@@ -60,7 +60,7 @@ const U = 'http://localhost:4300/'
   })
   await ok('student sees approval', async () => {
     await a.goto(U + '?as=ava.r%40holliston.k12.ma.us'); await a.getByText('NEXT MISSION').waitFor(); await a.waitForTimeout(500)
-    await a.getByRole('link', { name: 'Tree' }).click(); await a.locator('.tree-svg').waitFor()
+    await a.getByRole('link', { name: 'HQ', exact: true }).click(); await a.getByRole('button', { name: /Lesson map/ }).click(); await a.locator('.tree-svg').waitFor()
   })
   await ok('student cannot approve own plan / read others', async () => {
     const r = await a.evaluate(async () => {

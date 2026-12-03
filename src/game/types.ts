@@ -1,4 +1,10 @@
-export type UnlockRule = { type: 'none' } | { type: 'level'; n: number } | { type: 'badge'; id: string } | { type: 'cost'; n: number }
+export type UnlockRule =
+  | { type: 'none' }
+  | { type: 'level'; n: number }
+  | { type: 'badge'; id: string }
+  | { type: 'cost'; n: number }
+  /** Won by scoring n points in one race of this game. Cannot be bought. */
+  | { type: 'game'; game: string; n: number }
 
 export type BadgeRule =
   | { type: 'steps' | 'lessons' | 'perfect' | 'first' | 'bonus' | 'shipped'; n: number }
@@ -32,6 +38,9 @@ export interface Manifest {
   slotDefaults: Record<string, string>
   parts: Record<string, PartDef>
   powerups: Record<string, { name: string; icon: string; desc: string; prices: number[] }>
+  games: Record<string, { name: string; icon: string; seconds: number; maxPerSecond: number; unlockLevel: number }>
+  arcade: { bankPerLesson: number; bankCap: number; overtimeSeconds: number }
+  markets: string[]
 }
 
 export interface Player {
@@ -49,6 +58,19 @@ export interface Player {
   shopLog: { at: number; item: string; price: number; label: string }[]
   avatar: Record<string, string>
   avatarSet: boolean
+  /** A shop item the student is saving up for, e.g. "part:top:crown". */
+  goal?: string
+  arcade?: {
+    /** Seconds of play time in the bank. */
+    bank: number
+    runs: { id: string; at: number; game: string; secs: number }[]
+    plays: number
+    games: Record<string, { best: number; day: string; dayBest: number }>
+    /** Time of the newest class gift already added to the bank. */
+    gifts: number
+  }
+  /** Lesson feedback counters (help requests per step, and later flags and ratings). */
+  fb?: Record<string, { help?: Record<string, number> }>
 }
 
 export type GameEvent =
@@ -77,4 +99,18 @@ export interface PlayerCard {
   uid: string
   xp: number
   avatar: Record<string, string>
+  /** Arcade bests per game, for the class leaderboards. */
+  arcade?: Record<string, { best: number; day: string; dayBest: number }>
+  /** lessonId → [mission started (0/1), build steps done], for the teacher's gradebook. */
+  prog?: Record<string, [number, number]>
+}
+
+export interface ArcadeFinish {
+  game: string
+  score: number
+  best: number
+  dayBest: number
+  newBest: boolean
+  /** Avatar parts this score just won. */
+  won: string[]
 }

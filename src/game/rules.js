@@ -7,6 +7,12 @@ export function newPlayer(uid) {
   return { uid: uid, xp: 0, spent: 0, awards: {}, log: [], quizFirst: {}, owned: {}, powerups: {}, shopLog: [], avatar: {}, avatarSet: false }
 }
 
+/** The arcade part of a player record, created the first time it is needed. */
+export function arcadeOf(p) {
+  if (!p.arcade) p.arcade = { bank: 0, runs: [], plays: 0, games: {}, gifts: 0 }
+  return p.arcade
+}
+
 /** Levels count all XP ever earned, so they never go down when XP is spent. */
 export function levelOf(xp, m) {
   let i = 0
@@ -132,7 +138,12 @@ export function applyEvent(p, ev, m, ctx) {
   }
   // Whole lesson complete: this student passed the quiz AND the build is approved.
   if (L && p.awards['quiz:' + ev.lesson] !== undefined && p.awards['ship:' + ev.lesson] !== undefined) {
-    if (award(p, 'done:' + ev.lesson, m.xp.done, 'Lesson complete: ' + name, out) && ctx.team) award(p, 'team:' + ev.lesson, 0, '', out)
+    if (award(p, 'done:' + ev.lesson, m.xp.done, 'Lesson complete: ' + name, out)) {
+      if (ctx.team) award(p, 'team:' + ev.lesson, 0, '', out)
+      // Finishing a lesson banks arcade play time (up to the cap).
+      const a = arcadeOf(p)
+      a.bank = Math.min(m.arcade.bankCap, a.bank + m.arcade.bankPerLesson)
+    }
   }
   checkBadges(p, m, out)
   out.level = levelOf(p.xp, m).n
@@ -149,6 +160,7 @@ export function unlocked(p, key, m) {
   if (r.type === 'level') return levelOf(p.xp, m).n >= r.n
   if (r.type === 'badge') return hasBadge(p, r.id)
   if (r.type === 'cost') return p.owned['part:' + key] !== undefined
+  if (r.type === 'game') return ((p.arcade && p.arcade.games[r.game]) || {}).best >= r.n
   return false
 }
 
@@ -161,6 +173,7 @@ export function howToGet(key, m) {
     return 'Earn the badge "' + (b ? b.name : r.id) + '"'
   }
   if (r.type === 'cost') return 'Buy for ' + r.n + ' XP'
+  if (r.type === 'game') return 'Score ' + r.n + ' in ' + (m.games[r.game] ? m.games[r.game].name : 'the arcade')
   return ''
 }
 
@@ -214,4 +227,87 @@ export function setAvatar(p, avatar, m) {
   }
   p.avatar = clean
   if (custom) p.avatarSet = true
+}
+
+/** Pin something to save up for (a shop item), or clear it with "". */
+export function setGoal(p, item, m) {
+  if (!item) {
+    delete p.goal
+    return
+  }
+  const key = String(item).indexOf('part:') === 0 ? String(item).slice(5) : ''
+  const part = m.parts[key]
+  if (!part || part.rule.type !== 'cost') fail('You can only save up for something from the shop.')
+  if (p.owned[item] !== undefined) fail('You already own that.')
+  p.goal = item
+}
+
+// ---------------------------------------------------------------- arcade
+
+/** Is this game open to the player yet? */
+export function gameUnlocked(p, gameId, m) {
+  const g = m.games[gameId]
+  if (!g) return false
+  return !g.unlockLevel || levelOf(p.xp, m).n >= g.unlockLevel
+}
+
+/** How long one race lasts for this player (Overtime adds seconds). */
+export function raceSeconds(p, gameId, m) {
+  return m.games[gameId].seconds + m.arcade.overtimeSeconds * (p.powerups.overtime || 0)
+}
+
+/** Add any class-wide gifts of play time this player has not had yet. `gifts` is the class's list of { at, secs }. */
+export function creditGifts(p, gifts, m) {
+  const a = arcadeOf(p)
+  for (const g of gifts || []) {
+    if (g.at > (a.gifts || 0)) {
+      a.bank = Math.min(m.arcade.bankCap, a.bank + g.secs)
+      a.gifts = g.at
+    }
+  }
+}
+
+/**
+ * Start a race. ctx = { now, open, runId }. The server calls this, so the clock and the run id
+ * cannot be faked by the page. Play time is taken from the bank now.
+ */
+export function arcadeStart(p, gameId, m, ctx) {
+  const g = m.games[gameId]
+  if (!g) fail('Unknown game.')
+  if (!ctx.open) fail('The arcade is closed right now. Your teacher opens it.')
+  if (!gameUnlocked(p, gameId, m)) fail(g.name + ' unlocks at level ' + g.unlockLevel + '.')
+  const a = arcadeOf(p)
+  const secs = raceSeconds(p, gameId, m)
+  if (a.bank < secs) fail('You need ' + secs + ' seconds of play time for a race. Finish a lesson to earn more.')
+  a.bank -= secs
+  a.runs = a.runs.filter(function (r) { return ctx.now - r.at < 15 * 60 * 1000 }).slice(-4)
+  a.runs.push({ id: ctx.runId, at: ctx.now, game: gameId, secs: secs })
+  return { runId: ctx.runId, seconds: secs, bank: a.bank }
+}
+
+/**
+ * Finish a race. ctx = { now, today }. Refused if the run is unknown or already used, if it ended
+ * too soon, or if the score is higher than the game allows.
+ */
+export function arcadeFinish(p, runId, score, m, ctx) {
+  const a = arcadeOf(p)
+  const run = a.runs.filter(function (r) { return r.id === runId })[0]
+  if (!run) fail('That race is not known or was already counted.')
+  const g = m.games[run.game]
+  const took = (ctx.now - run.at) / 1000
+  score = Math.floor(Number(score))
+  a.runs = a.runs.filter(function (r) { return r.id !== runId })
+  if (!(score >= 0) || took < run.secs - 3 || took > run.secs + 600 || score > run.secs * g.maxPerSecond) fail('That score could not be counted.')
+  const before = Object.keys(m.parts).filter(function (k) { return unlocked(p, k, m) })
+  const rec = a.games[run.game] || (a.games[run.game] = { best: 0, day: '', dayBest: 0 })
+  if (rec.day !== ctx.today) {
+    rec.day = ctx.today
+    rec.dayBest = 0
+  }
+  const newBest = score > rec.best
+  if (score > rec.dayBest) rec.dayBest = score
+  if (newBest) rec.best = score
+  a.plays = (a.plays || 0) + 1
+  const won = Object.keys(m.parts).filter(function (k) { return m.parts[k].rule.type === 'game' && before.indexOf(k) === -1 && unlocked(p, k, m) })
+  return { game: run.game, score: score, best: rec.best, dayBest: rec.dayBest, newBest: newBest, won: won }
 }

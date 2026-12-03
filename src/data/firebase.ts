@@ -243,6 +243,21 @@ export function createFirebaseBackend(env: FirebaseEnv): Backend {
     async updateCompany(classId, companyId, patch) {
       await updateDoc(doc(companies(classId), companyId), patch)
     },
+    async setMarket(classId, companyId, market, slot) {
+      const snap = await getDoc(doc(companies(classId), companyId))
+      const c = snap.data() as Company
+      const markets = c.markets ?? (c.market ? [c.market] : [])
+      markets[slot] = market
+      await updateDoc(doc(companies(classId), companyId), { markets, market: markets[0] })
+    },
+    async assign(classId, items) {
+      const patch: Record<string, unknown> = {}
+      for (const it of items) patch[`assignments.${it.lessonId}`] = { due: it.due, at: Date.now() }
+      await updateDoc(classRef(classId), patch)
+    },
+    async unassign(classId, lessonId) {
+      await updateDoc(classRef(classId), { [`assignments.${lessonId}`]: deleteField() })
+    },
     async chooseBranch(classId, companyId, branchId, lessonId) {
       await updateDoc(doc(companies(classId), companyId), { [`choices.${branchId}`]: lessonId ?? deleteField() })
     },

@@ -1,6 +1,7 @@
 import { ALL_LESSONS } from '../curriculum'
-import { BADGES, LEVELS, PARTS, POWERUPS, SLOTS, XP } from './catalog'
+import { ARCADE, BADGES, GAMES, LEVELS, PARTS, POWERUPS, SLOTS, XP } from './catalog'
 import type { Manifest } from './types'
+import { MARKETS } from './markets'
 
 /**
  * Everything the rules need to know, as plain data. The page builds it from the source;
@@ -21,6 +22,9 @@ export function buildManifest(): Manifest {
     slotDefaults,
     parts: Object.fromEntries(PARTS.map((p) => [`${p.slot}:${p.id}`, p])),
     powerups: POWERUPS,
+    games: GAMES,
+    arcade: ARCADE,
+    markets: MARKETS.map((m) => m.id),
   }
 }
 

@@ -92,6 +92,60 @@ In the script editor: **Project Settings (⚙) → Script properties → Add scr
 |---|---|
 | `TEACHER_EMAILS` | Co-teachers allowed to choose the teacher role, comma-separated, e.g. `jsmith@holliston.k12.ma.us` |
 
+## After a big update
+
+When `apps-script/Code.gs` changes (the release notes say so), do this once:
+
+1. Paste the new `Code.gs` over the old one and **Save**.
+2. Run **clearAppCache**. If Google asks you to approve again, click **Allow**. (The translate feature uses Google's
+   own translation service inside your account.)
+3. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy.**
+
+Until you do, the new page still works, but new features show "This needs the newer server file".
+
+## Assignments, due dates and tracking
+
+**Class → 🎓 Classroom tab** (works without Google Classroom too):
+
+- **Plan:** tick lessons to assign them and give each a due date. Drag lessons onto the calendar, or use **Spread**
+  to lay out due dates across your class days. Students see "My assignments" on their home page, soonest first.
+- **Post to Classroom:** creates the Classroom assignments with the same due dates. **Check Classroom** picks up
+  changes you made there.
+- **Tracking:** a student-by-lesson grid of who is done, late or missing. It opens at once from AppVenture's own
+  data. **Compare with Classroom** adds what Classroom says was turned in.
+- **Grades:** see the grade each student would get, pick how grades are worked out, and send them as drafts.
+
+## Markets and Pitch Day
+
+- Each company picks a **target market** (who they build for) on the **Pitch Day** page. Capstone idea cards change to
+  fit that market. After their first product, a company can **diversify** into a second market.
+- Each company fills in a short **pitch card**.
+- On Pitch Day, open a **funding round**. Every student gets the same play money ($1,000 unless you change it) to
+  invest in other companies, never their own. You are the lead Shark with a bigger budget.
+- Totals can stay secret until you close the round. Closing it pays **company XP and badges only**: reached the goal
+  +100, most raised +150, the Shark's pick +50. Grades are never touched.
+- The Class Screen shows the round while it is open and the results after.
+
+## The arcade
+
+- Students bank 5 minutes of play time for every finished lesson (up to 15 minutes), and spend it on short races in
+  the **Arcade**. High scores win avatar parts that cannot be bought.
+- You can **open the arcade** for everyone for a set time, close it, or give everyone 5 minutes, from the class page
+  or the Class Screen's Edit panel.
+- The server keeps the clock and refuses scores that are too high or races that end too early.
+
+## Display settings
+
+The **Aa** button in the top bar lets each student choose a font (including Lexend and Atkinson Hyperlegible), text
+size, wider spacing, a light, dark, cream or blue theme, high contrast, less motion, read-aloud speed, and
+Portuguese. Choices are saved in that browser only.
+
+## Speed
+
+- The first page arrives with the student's class data already inside it, so it needs no extra trip to the server.
+- Requests made at the same moment travel together, and small answers are kept for up to two minutes.
+- The app's code is sent compressed.
+
 ## Personal XP, levels, badges and the shop
 
 Each student has their own XP on top of their company's XP:
@@ -186,7 +240,7 @@ Students are identified in class data by an anonymous ID. The ID-to-email link l
 
 ## Limits to know
 
-- Pages refresh about every 20 seconds, not instantly.
+- Pages refresh about every 20 seconds, not instantly. Arcade leaderboards can lag by up to a minute.
 - Apps Script handles a class of 30 comfortably. Run one deployment per teacher.
 - If the page says "Please use your @holliston.k12.ma.us account", the student is signed in to Chrome
   with a personal account. Have them switch profiles.

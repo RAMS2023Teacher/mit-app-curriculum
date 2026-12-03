@@ -14,10 +14,13 @@ export const SIDE_LESSONS: Lesson[] = [
     concepts: ['Layout arrangements', 'Sizing', 'Alignment', 'Visual design'],
     periods: 2,
     xp: { quiz: 30, build: 70, bonus: 30 },
+    mission: 'Design a Profile Card for your company that looks neat on any phone.',
+    bigQuestion: 'How do you place things side by side on a phone screen?',
+    talk: 'Think of an app you like to look at. What makes it easy to read? Tell your partner one thing about its colors, its text size or its spacing.',
     project: {
       name: 'Profile Card',
       description:
-        'A polished "about us" card for your company: logo image, team names side by side, a tagline, and contact buttons, laid out neatly on any screen size.',
+        'An "about us" card for your company: a logo, team names side by side, a tagline and contact buttons. It looks neat on any screen size.',
     },
     objectives: [
       'Use HorizontalArrangement and VerticalArrangement to position components',
@@ -26,27 +29,27 @@ export const SIDE_LESSONS: Lesson[] = [
       'Choose readable fonts, colors, and spacing',
     ],
     intro:
-      'By default, App Inventor stacks every component straight down the screen. Real apps put things **side by side**, center them, and leave empty space around the edges. **Arrangements** are invisible boxes that hold other components and line them up. Today your company designs a Profile Card, a small "about us" page you can reuse in every app you make.',
+      'App Inventor stacks every component down the screen. Real apps put things **side by side** and center them. **Arrangements** are invisible boxes that line up the components inside them. Today your company designs a Profile Card. It is an "about us" page you can reuse in every app.',
     vocab: [
-      { term: 'Arrangement', def: 'An invisible box that lines up the components inside it, in a row or a column.' },
-      { term: 'Fill parent', def: 'A size setting that stretches a component to fill the space of its box.' },
-      { term: 'Percent size', def: 'A size as a percent of the screen, so it looks right on any phone.' },
-      { term: 'Alignment', def: 'Where things sit inside a box: left, center, or right; top, center, or bottom.' },
+      { term: 'Arrangement', icon: '📦', def: 'An invisible box that lines up the components inside it, in a row or column.' },
+      { term: 'Fill parent', icon: '↔️', def: 'A size setting that stretches a component to fill its box.' },
+      { term: 'Percent size', icon: '📐', def: 'A size as a percent of the screen, so it fits any phone.' },
+      { term: 'Alignment', icon: '🎯', def: 'Where things sit inside a box: left, center or right; top, center or bottom.' },
     ],
     steps: [
       {
         title: 'Plan your card',
+        short: 'Sketch your card on paper and draw boxes around the rows and the columns.',
         body:
-          'On paper, sketch your card with your partner: where does the logo go? The company name? Your names? Draw a box around things that sit in a **row** (horizontal) and things that stack in a **column** (vertical). Those boxes become arrangements.',
-        simple: 'Draw your card on paper. Draw boxes around things in a row and things in a column.',
+          'Work with your partner. Decide where the logo, the company name and your names go.\n\nDraw a box around things that sit in a **row** (horizontal). Draw a box around things that stack in a **column** (vertical). Each box becomes an arrangement in App Inventor.',
         frames: ['These things sit in a row: ___.', 'These things stack in a column: ___.'],
       },
       {
         title: 'Build the outer frame',
         editor: 'designer',
+        short: 'Make a project called `ProfileCard`, center the screen, and add a VerticalArrangement that is 90 percent wide.',
         body:
-          'New project: `ProfileCard`. Select **Screen1** and set **AlignHorizontal** to `Center`.\n\n**Your choice:** pick a **BackgroundColor** for the screen and a different one for the card.\n\nFrom the **Layout** drawer, drag in a **VerticalArrangement** `CardBox`. Set its **Width** to `90 percent` and **AlignHorizontal** to `Center`. Everything else goes inside this box.',
-        simple: 'Make a project called ProfileCard. Center the screen. Add a VerticalArrangement that is 90 percent wide. Pick your colors.',
+          'Select **Screen1** and set **AlignHorizontal** to `Center`.\n\n**Your choice:** pick a **BackgroundColor** for the screen and a different one for the card.\n\nFrom the **Layout** drawer, drag in a **VerticalArrangement** and name it `CardBox`. Set its **Width** to `90 percent` and **AlignHorizontal** to `Center`. Everything else goes inside this box.',
         check: 'Test now: on your phone, a colored box sits in the middle of the screen with space on both sides.',
         newBlocks: [
           { name: 'VerticalArrangement', where: 'Palette → Layout', what: 'Stacks the parts inside it from top to bottom.' },
@@ -56,9 +59,9 @@ export const SIDE_LESSONS: Lesson[] = [
       {
         title: 'Logo and name',
         editor: 'designer',
+        short: 'Put your logo picture, your company name and your tagline inside the card.',
         body:
-          'Inside `CardBox`, add an **Image** `LogoImage`. Upload a picture of your company logo (Media panel → **Upload File**, or a screenshot of your logo from this site) and set it as the **Picture**. Set its Width and Height to `120 pixels`.\n\nBelow it, add a Label `NameLabel` with your company name: **FontSize** `26`, **FontBold** checked, **TextAlignment** center. Add a second Label for your tagline in a softer color and smaller size.',
-        simple: 'Put your logo picture and your company name inside the card. Add your tagline below it.',
+          'Inside `CardBox`, add an **Image** named `LogoImage`. Upload your company logo in the Media panel with **Upload File**. Then set it as the **Picture**. Set Width and Height to `120 pixels`.\n\nBelow it, add a Label `NameLabel` with your company name. Set **FontSize** `26`, check **FontBold**, and set **TextAlignment** to center. Add a second Label for your tagline. Make it smaller, in a softer color.',
         check: 'Test now: your logo and company name show in the middle of the card.',
         stuck: [
           'Picture not showing? Upload the file first (Media panel), then pick it in the Image Picture property.',
@@ -70,9 +73,9 @@ export const SIDE_LESSONS: Lesson[] = [
         title: 'Side by side',
         editor: 'designer',
         day: 2,
+        short: 'Put your two names side by side in one HorizontalArrangement and two buttons side by side in another.',
         body:
-          'Add a **HorizontalArrangement** inside `CardBox` with **Width** set to **Fill parent** and **AlignHorizontal** `Center`. Put two Labels in it, one for each teammate\'s name and role (for example *Lead Developer* and *Lead Designer*).\n\nAdd a second HorizontalArrangement with two Buttons: `WebsiteButton` and `ContactButton`. Give each Button **Width** `45 percent` so they share the row evenly.',
-        simple: 'Put your two names side by side in a HorizontalArrangement. Put two buttons side by side in another one.',
+          'Add a **HorizontalArrangement** inside `CardBox`. Set **Width** to **Fill parent** and **AlignHorizontal** to `Center`. Put two Labels in it, one for each teammate\'s name and role, such as *Lead Developer*.\n\nAdd a second HorizontalArrangement with two Buttons: `WebsiteButton` and `ContactButton`. Give each Button **Width** `45 percent`. Then they share the row evenly.',
         check: 'Test now: the two names sit in one row, and the two buttons share another row evenly.',
         stuck: ['Drop the labels ON the arrangement box. If they land below it, drag them into it.'],
         newBlocks: [{ name: 'HorizontalArrangement', where: 'Palette → Layout', what: 'Puts the parts inside it side by side in a row.' }],
@@ -80,9 +83,9 @@ export const SIDE_LESSONS: Lesson[] = [
       {
         title: 'Make it interactive',
         editor: 'blocks',
+        short: 'Show a pop-up message when the Contact button is tapped.',
         body:
-          'A card should do something. When **ContactButton** is tapped, show a pop-up message with a **Notifier** (User Interface drawer). **Your choice:** write your own message.',
-        simple: 'When the Contact button is tapped, show a pop-up message.',
+          'A card should do something. Add a **Notifier** from the User Interface drawer. It shows a short pop-up message.\n\nBuild these blocks so a tap on `ContactButton` calls the Notifier. **Your choice:** write your own message.',
         blocks: ['when ContactButton.Click do', '  call Notifier1.ShowAlert', '    notice: "Email us at our school address!"'],
         check: 'Test now: tap Contact. A small message pops up on the phone.',
         newBlocks: [{ name: 'Notifier.ShowAlert', where: 'Palette → User Interface → Notifier', what: 'Shows a short pop-up message.' }],
@@ -90,9 +93,9 @@ export const SIDE_LESSONS: Lesson[] = [
       {
         title: 'Design check, remix, submit',
         editor: 'phone',
+        short: 'Check your card on the phone, turn the phone sideways, and fix any squished parts.',
         body:
-          'Check your card on the phone. Turn the phone sideways. Does it still look good? If something is squished, change pixel sizes to **percent** or **Fill parent**.\n\nDesign checklist:\n\n- No text touching the screen edge\n- At most 2 or 3 colors\n- Text big enough to read at arm\'s length\n\nDo the **Remix**, then export your `.aia` and submit it.',
-        simple: 'Check the design list. Turn the phone sideways. Fix squished parts. Do the Remix and submit.',
+          'If something is squished, change pixel sizes to **percent** or **Fill parent**.\n\nDesign checklist:\n\n- No text touches the screen edge\n- At most 2 or 3 colors\n- You can read the text with the phone at arm\'s length\n\nDo the **Remix**. Then export your `.aia` and submit it.',
         frames: ['One design change we made after testing was ___.'],
       },
     ],
@@ -114,23 +117,23 @@ export const SIDE_LESSONS: Lesson[] = [
         q: 'You want three buttons in one row across the screen. What should you put them in?',
         options: ['A VerticalArrangement', 'A HorizontalArrangement', 'A Notifier', 'A Label'],
         answer: 1,
-        explain: 'Horizontal arrangements line components up left to right in a row.',
+        explain: 'A HorizontalArrangement lines components up left to right in a row.',
       },
       {
         q: 'A HorizontalArrangement is Fill parent wide. Inside are two buttons, each Width 45 percent. You add a third button that is also 45 percent. What happens?',
         options: [
           'All three fit perfectly',
-          'The row is too wide (135 percent), so buttons get squished or cut off',
           'The third button goes on a new row by itself',
           'The app will not open',
+          'The row is too wide (135 percent), so buttons get squished or cut off',
         ],
-        answer: 1,
+        answer: 3,
         explain: '45 + 45 + 45 = 135 percent, more than the screen. Use about 30 percent each for three buttons.',
       },
       {
         q: 'How do you center everything on the screen left to right?',
-        options: ['Add spaces before the text', 'Set Screen1.AlignHorizontal to Center', 'Make every component 100 pixels wide', 'Use a Clock'],
-        answer: 1,
+        options: ['Set Screen1.AlignHorizontal to Center', 'Add spaces before the text', 'Make every component 100 pixels wide', 'Use a Clock'],
+        answer: 0,
         explain: 'AlignHorizontal controls where components sit inside the screen or an arrangement.',
       },
       {
@@ -144,6 +147,10 @@ export const SIDE_LESSONS: Lesson[] = [
         answer: 2,
         explain: 'A few colors, strong contrast, and empty space make apps easier to read and use.',
       },
+    ],
+    reflect: [
+      { q: 'Which arrangement did the most work in your card, and why?', frame: 'The ___ arrangement did the most work because …' },
+      { q: 'Where do you see rows and columns in an app you use?', frame: 'In ___ I see a row of … and a column of …' },
     ],
     checks: [
       { kind: 'component', type: 'VerticalArrangement', label: 'Uses a VerticalArrangement' },
@@ -160,16 +167,19 @@ export const SIDE_LESSONS: Lesson[] = [
   {
     id: 'side-debug',
     title: 'Debug Detective',
-    subtitle: 'Side quest: find and fix bugs like a pro',
+    subtitle: 'Side quest: find and fix bugs step by step',
     icon: '🔍',
     track: 'side',
     concepts: ['Debugging', 'Warnings & errors', 'Do It', 'Inspecting values'],
     periods: 2,
     xp: { quiz: 30, build: 70, bonus: 30 },
+    mission: 'Find and fix three hidden bugs in a broken Snack Shop app.',
+    bigQuestion: 'How do you find a bug without guessing?',
+    talk: 'Think of a time something did not work, like a game or a bike. How did you find out what was wrong? Tell your partner what you checked first.',
     project: {
       name: 'Bug Hunt',
       description:
-        'Rebuild a broken "Snack Shop" app from the case file, find its three bugs using real debugging tools, and write up how you solved each one.',
+        'Rebuild a broken "Snack Shop" app from the case file. Find its three bugs with real debugging tools. Write how you solved each one.',
     },
     objectives: [
       'Read the warning (yellow) and error (red) markers on blocks',
@@ -178,28 +188,28 @@ export const SIDE_LESSONS: Lesson[] = [
       'Recognize common bugs: text vs. number, wrong component, loose blocks, disabled blocks',
     ],
     intro:
-      'Every programmer writes bugs, even the ones at big tech companies. Great programmers are good at **finding** them. A debugger does not guess. They look for clues, test one idea at a time, and prove what is wrong. Today your company gets a case file: a broken Snack Shop app with **three hidden bugs**. Your job is to find and fix all three.',
+      'Every programmer writes bugs. Great programmers are good at **finding** them. They do not guess. They look for clues and test one idea at a time. Today your company gets a case file: a broken Snack Shop app with **three hidden bugs**. Find and fix all three.',
     vocab: [
-      { term: 'Bug', def: 'A mistake in code that makes an app act differently than you wanted.' },
-      { term: 'Warning', def: 'A yellow triangle on a block: something might be wrong (like a block not attached to anything).' },
-      { term: 'Error', def: 'A red X on a block: this code cannot run as written (like an empty socket).' },
-      { term: 'Do It', def: 'A right-click option that runs one block on the connected phone and shows the result.' },
+      { term: 'Bug', icon: '🐞', def: 'A mistake in code that makes an app act differently than you wanted.' },
+      { term: 'Warning', icon: '⚠️', def: 'A yellow triangle on a block. Something might be wrong.' },
+      { term: 'Error', icon: '❌', def: 'A red X on a block. This code cannot run as written.' },
+      { term: 'Do It', icon: '🔎', def: 'A right-click option that runs one block on the connected phone and shows the result.' },
     ],
     steps: [
       {
         title: 'Open the case file: build the app',
         editor: 'designer',
+        short: 'Make a project called `BugHunt` and add a number box, a Buy button, two labels and a Notifier.',
         body:
-          'New project: `BugHunt`. The Snack Shop sells chips for $2 each. Add:\n\n- A TextBox `QtyBox` (Hint `How many chips?`, **NumbersOnly** checked)\n- A Button `BuyButton` (Text `Buy`)\n- A Label `TotalLabel` (Text `Total: $0`)\n- A Label `StockLabel` (Text `In stock: 10`)\n- A **Notifier** (User Interface drawer)',
-        simple: 'Make a project called BugHunt. Add a number box, a Buy button, two labels, and a Notifier.',
+          'The Snack Shop sells chips for $2 each. Add:\n\n- A TextBox `QtyBox` (Hint `How many chips?`, **NumbersOnly** checked)\n- A Button `BuyButton` (Text `Buy`)\n- A Label `TotalLabel` (Text `Total: $0`)\n- A Label `StockLabel` (Text `In stock: 10`)\n- A **Notifier** (User Interface drawer)',
         newBlocks: [{ name: 'Notifier', where: 'Palette → User Interface', what: 'Shows pop-up messages. It has nothing to show on the screen until you call it.' }],
       },
       {
         title: 'Copy the buggy blocks EXACTLY',
         editor: 'blocks',
+        short: 'Copy these blocks exactly, with the mistakes, then leave the last block loose and disable the `StockLabel` block.',
         body:
-          'Build these blocks *exactly* as shown, bugs and all. The last block is **not inside any event**. Leave it loose. Then right-click the `set StockLabel.Text` block and choose **Disable Block**. That is part of the case.',
-        simple: 'Copy these blocks exactly, even the mistakes. Leave the last block loose. Turn off (disable) the StockLabel block.',
+          'The mistakes are the case, so build them too.\n\nThe last block is **not inside any event**. Leave it loose on the workspace.\n\nThen right-click the `set StockLabel.Text` block and choose **Disable Block**. A disabled block turns gray.',
         blocks: [
           'initialize global stock to: "ten"',
           'when BuyButton.Click do',
@@ -213,17 +223,17 @@ export const SIDE_LESSONS: Lesson[] = [
       {
         title: 'Clue #1: warnings and errors',
         editor: 'blocks',
+        short: 'Click Show Warnings, find the loose block and the gray disabled block, and write both clues down.',
         body:
-          'Look at the bottom-left corner of the Blocks editor. It counts warnings ⚠️ and errors ❌. Click **Show Warnings** to see them on the blocks.\n\n- The **loose block** has a warning: blocks outside an event never run.\n- **Disabled blocks** are gray and are skipped when the app runs.\n\nWrite down both clues. Do not fix them yet.',
-        simple: 'Click Show Warnings. Find the loose block and the gray (disabled) block. Write them down.',
+          'Look at the bottom-left corner of the Blocks editor. It counts warnings ⚠️ and errors ❌. Click **Show Warnings** to see them on the blocks.\n\n- The **loose block** has a warning. Blocks outside an event never run.\n- **Disabled blocks** are gray. The app skips them when it runs.\n\nDo not fix them yet.',
         frames: ['Clue #1: the block ___ has a warning because ___.'],
       },
       {
         title: 'Clue #2: inspect values',
         editor: 'phone',
+        short: 'Connect the Companion, buy 3 chips, then right-click `get global stock` and choose Do It to see its value.',
         body:
-          'Connect the Companion and buy 3 chips. The app shows an error about subtracting. Why? Use **Do It**: right-click the `get global stock` block and choose **Do It**. A bubble shows its value: `"ten"`. You cannot subtract a number from the word "ten"!\n\nAnother way to look inside a running app is a Notifier alert. Add this to the top of BuyButton.Click for now, and remove it after the bug is fixed:',
-        simple: 'Buy 3 chips and read the error. Right-click "get global stock" and choose Do It to see its value.',
+          'When you buy, the app shows an error about subtracting. **Do It** shows a bubble with the value `"ten"`. You cannot subtract a number from the word "ten".\n\nA Notifier alert is another way to look inside a running app. Add these blocks to the top of `BuyButton.Click` for now. Remove them after the bug is fixed.',
         blocks: ['call Notifier1.ShowAlert', '  notice: join("stock is: ", get global stock)'],
         stuck: ['Do It only works while the Companion is connected.'],
         frames: ['Clue #2: Do It showed that stock was ___, so ___.'],
@@ -232,9 +242,9 @@ export const SIDE_LESSONS: Lesson[] = [
         title: 'Fix all three bugs',
         editor: 'blocks',
         day: 2,
+        short: 'Fix the three bugs one at a time, test after each fix, then add an if block that stops buying too many chips.',
         body:
-          'Fix them one at a time, and **test after each fix**:\n\n1. **Text vs. number:** change `"ten"` to the number `10`.\n2. **Disabled block:** right-click → **Enable Block** so the screen updates.\n3. **Loose block:** move it inside the Click handler, at the end, or delete it.\n\nThen add a guard: if the quantity is more than the stock, show `"Not enough chips!"` instead of selling. **Fill the blank** with the comparison that means "more than".',
-        simple: 'Fix the bugs one at a time. Test after each fix. Then add an if block so nobody can buy more chips than you have.',
+          '1. **Text vs. number:** change `"ten"` to the number `10`.\n2. **Disabled block:** right-click and choose **Enable Block**, so the screen updates.\n3. **Loose block:** move it to the end of the Click handler, or delete it.\n\nThen add a guard. If the quantity is more than the stock, show `"Not enough chips!"` and do not sell. **Fill the blank** with the comparison that means "more than".',
         blocks: [
           'when BuyButton.Click do',
           '  if QtyBox.Text ___ get global stock',
@@ -252,9 +262,9 @@ export const SIDE_LESSONS: Lesson[] = [
       },
       {
         title: 'Write the case report and submit',
+        short: 'Finish the Remix, write a short case report in the note box, then export your fixed `.aia` and submit it.',
         body:
-          'Do the **Remix**. Then, in the **note** box when you submit, write a short case report. For each of the 3 bugs, say **what went wrong**, **how you found it**, and **how you fixed it**. Export your fixed `.aia` and submit it.',
-        simple: 'Do the Remix. Write what each bug was, how you found it, and how you fixed it. Then submit.',
+          'The case report goes in the **note** box when you submit. For each of the 3 bugs, say:\n\n- **what went wrong**\n- **how you found it**\n- **how you fixed it**\n\nYour teacher reads the report to see your evidence, so name the tool you used.',
         frames: [
           'Bug 1: The app ___. We found it by ___. We fixed it by ___.',
           'Bug 2: The app ___. We found it by ___. We fixed it by ___.',
@@ -273,7 +283,7 @@ export const SIDE_LESSONS: Lesson[] = [
     challenge: {
       title: 'Bonus: Plant a bug',
       body:
-        'Make a copy of a working app (**Projects → Save project as** makes a copy with a new name) and secretly plant ONE bug. Trade with another company and race to find each other\'s bugs. Describe the bug you solved in your notes.',
+        'Make a copy of a working app (**Projects → Save project as** makes a copy with a new name). Secretly plant ONE bug in the copy. Trade with another company and try to find each other\'s bug first. Describe the bug you solved in your notes.',
     },
     quiz: [
       {
@@ -290,8 +300,8 @@ export const SIDE_LESSONS: Lesson[] = [
       },
       {
         q: 'A variable starts as "ten" and the app crashes when you subtract from it. What kind of bug is this?',
-        options: ['A wrong component', 'A text vs. number (data type) bug', 'A layout bug', 'A Companion bug'],
-        answer: 1,
+        options: ['A wrong component', 'A layout bug', 'A Companion bug', 'A text vs. number (data type) bug'],
+        answer: 3,
         explain: 'Math needs numbers. Use the number block 10, not the text "ten".',
       },
       {
@@ -305,6 +315,10 @@ export const SIDE_LESSONS: Lesson[] = [
         answer: 2,
         explain: 'Change one thing, test, and collect evidence. Then you know which change fixed it.',
       },
+    ],
+    reflect: [
+      { q: 'Which debugging tool helped you most today, and what did it show you?', frame: 'The tool ___ helped most because it showed …' },
+      { q: 'Where could you test one idea at a time in real life?', frame: 'I could test one idea at a time when …' },
     ],
     checks: [
       { kind: 'component', type: 'Notifier', label: 'Has a Notifier' },

@@ -2,9 +2,9 @@ import type { Approval, ClassRoom, Company, Member, Role, Submission, UserProfil
 import { DEFAULT_SETTINGS, approvalId, isBetter, makeCode, type Backend, type Unsub } from './backend'
 import { getLesson } from '../curriculum'
 import { MANIFEST } from '../game/manifest'
-import { applyEvent, buy as buyItem, newPlayer, setAvatar } from '../game/rules.js'
+import { applyEvent, arcadeFinish, arcadeStart, buy as buyItem, creditGifts, newPlayer, setAvatar, setGoal } from '../game/rules.js'
 import type { GameOutcome, GameResult, Player } from '../game/types'
-import type { HelpRequest, QuizResult } from '../types'
+import type { FundingRound, HelpRequest, QuizResult } from '../types'
 
 /** Demo backend: everything lives in this browser's localStorage. Open two tabs
  *  (one as the teacher, one as a student) and they stay in sync. */
@@ -19,13 +19,42 @@ interface DB {
   players: Record<string, Record<string, Player>>
   help: Record<string, Record<string, HelpRequest>>
   idle: Record<string, Record<string, number>>
+  rounds: Record<string, Record<string, FundingRound>>
+  /** classId → roundId → uid (or 'shark') → companyId → dollars */
+  invest: Record<string, Record<string, Record<string, Record<string, number>>>>
 }
 
 const KEY = 'appventure-demo-db'
 const SESSION_KEY = 'appventure-demo-user'
-const VERSION = 5
+const VERSION = 6
 
 const id = () => Math.random().toString(36).slice(2, 10)
+
+/** lessonId → [started, steps done], the same summary the server gives. */
+function progOf(p: Player): Record<string, [number, number]> {
+  const out: Record<string, [number, number]> = {}
+  for (const key of Object.keys(p.awards)) {
+    const [kind, lesson] = key.split(':')
+    if (kind !== 'start' && kind !== 'step') continue
+    const row = (out[lesson] ??= [0, 0])
+    if (kind === 'start') row[0] = 1
+    else row[1]++
+  }
+  return out
+}
+
+function retotal(r: FundingRound, by: Record<string, Record<string, number>>) {
+  r.totals = {}
+  r.backers = {}
+  r.shark = {}
+  for (const [who, alloc] of Object.entries(by))
+    for (const [coid, amt] of Object.entries(alloc)) {
+      if (!(amt > 0)) continue
+      r.totals[coid] = (r.totals[coid] ?? 0) + amt
+      r.backers[coid] = (r.backers[coid] ?? 0) + 1
+      if (who === 'shark') r.shark[coid] = amt
+    }
+}
 
 export interface DemoBackend extends Backend {
   mode: 'demo'
@@ -319,7 +348,7 @@ export function createLocalBackend(): DemoBackend {
         return watch(() => (currentUid ? (db.players[classId]?.[currentUid] ?? newPlayer(currentUid)) : newPlayer('none')), cb)
       },
       watchPlayers(classId, cb) {
-        return watch(() => Object.values(db.players[classId] ?? {}).map((p) => ({ uid: p.uid, xp: p.xp, avatar: p.avatar })), cb)
+        return watch(() => Object.values(db.players[classId] ?? {}).map((p) => ({ uid: p.uid, xp: p.xp, avatar: p.avatar, arcade: p.arcade?.games ?? {}, prog: progOf(p) })), cb)
       },
       async earn(classId, events) {
         const p = playerOf(classId, me().uid)
@@ -343,10 +372,154 @@ export function createLocalBackend(): DemoBackend {
         save()
         return mergeOuts(p, [out])
       },
+      async setGoal(classId, item) {
+        const p = playerOf(classId, me().uid)
+        setGoal(p, item, MANIFEST)
+        save()
+        return mergeOuts(p, [])
+      },
+      async arcadeSync(classId) {
+        creditGifts(playerOf(classId, me().uid), db.classes[classId]?.arcadeGifts, MANIFEST)
+        save()
+      },
+      async arcadeStart(classId, game) {
+        const p = playerOf(classId, me().uid)
+        const c = db.classes[classId]
+        creditGifts(p, c?.arcadeGifts, MANIFEST)
+        const run = arcadeStart(p, game, MANIFEST, { now: Date.now(), open: (c?.arcadeUntil ?? 0) > Date.now(), runId: id() })
+        save()
+        return run
+      },
+      async arcadeFinish(classId, runId, score) {
+        const out = arcadeFinish(playerOf(classId, me().uid), runId, score, MANIFEST, { now: Date.now(), today: new Date().toISOString().slice(0, 10) })
+        save()
+        return out
+      },
+      async arcadeClass(classId, action, minutes) {
+        const c = db.classes[classId]
+        if (action === 'open') c.arcadeUntil = Date.now() + (minutes || 60) * 60000
+        else if (action === 'close') c.arcadeUntil = 0
+        else c.arcadeGifts = [...(c.arcadeGifts ?? []).slice(-9), { at: Date.now(), secs: (minutes || 5) * 60 }]
+        save()
+      },
       async giveBadge(classId, uid) {
         const out = applyEvent(playerOf(classId, uid), { t: 'gift', badge: 'teacher' }, MANIFEST, { now: Date.now(), trusted: true })
         save()
         return { given: out.badges.length > 0 }
+      },
+    },
+    async setMarket(classId, companyId, market, slot) {
+      const c = db.companies[classId][companyId]
+      const markets = c.markets ?? (c.market ? [c.market] : [])
+      if (slot === 1 && !markets.length) throw new Error('Pick your main market first.')
+      if (markets[1 - slot] === market) throw new Error('Pick a different market from the one you already have.')
+      markets[slot] = market
+      c.markets = markets
+      c.market = markets[0]
+      save()
+    },
+    async assign(classId, items) {
+      const c = db.classes[classId]
+      c.assignments ??= {}
+      for (const it of items) c.assignments[it.lessonId] = { due: it.due, at: c.assignments[it.lessonId]?.at ?? Date.now() }
+      if (c.classroom) for (const it of items) if (c.classroom.coursework[it.lessonId]) c.classroom.coursework[it.lessonId].due = it.due
+      save()
+    },
+    async unassign(classId, lessonId) {
+      delete db.classes[classId].assignments?.[lessonId]
+      save()
+    },
+    pitch: {
+      watchRounds(classId, cb) {
+        return watch(() => {
+          const teacher = db.classes[classId]?.teacherId === currentUid
+          return Object.values(db.rounds?.[classId] ?? {})
+            .sort((a, b) => a.openedAt - b.openedAt)
+            .map((r) => (!teacher && r.status === 'open' && r.hide ? { ...r, totals: {}, backers: {}, shark: {} } : r))
+        }, cb)
+      },
+      async mine(classId) {
+        const who = db.classes[classId]?.teacherId === currentUid ? 'shark' : me().uid
+        const out: Record<string, Record<string, number>> = {}
+        for (const [rid, by] of Object.entries(db.invest?.[classId] ?? {})) if (by[who]) out[rid] = by[who]
+        return structuredClone(out)
+      },
+      async open(classId, opts) {
+        const all = ((db.rounds ??= {})[classId] ??= {})
+        if (Object.values(all).some((r) => r.status === 'open')) throw new Error('Close the open round first.')
+        const r: FundingRound = {
+          id: id(),
+          name: (opts.name ?? '').trim().slice(0, 40) || 'Pitch Day',
+          status: 'open',
+          budget: opts.budget || 1000,
+          sharkBudget: opts.sharkBudget ?? 5000,
+          goal: opts.goal ?? 2000,
+          hide: opts.hide !== false,
+          openedAt: Date.now(),
+          closedAt: 0,
+          totals: {},
+          backers: {},
+          shark: {},
+        }
+        all[r.id] = r
+        save()
+        return structuredClone(r)
+      },
+      async invest(classId, roundId, alloc) {
+        const r = db.rounds?.[classId]?.[roundId]
+        if (!r || r.status !== 'open') throw new Error('That funding round is not open.')
+        const u = me()
+        const teacher = db.classes[classId].teacherId === u.uid
+        const clean: Record<string, number> = {}
+        let sum = 0
+        for (const [coid, v] of Object.entries(alloc)) {
+          const amt = Math.round(Number(v))
+          if (!(amt > 0)) continue
+          const co = db.companies[classId][coid]
+          if (!co) throw new Error('That company is not in this class.')
+          if (!teacher && co.memberIds.includes(u.uid)) throw new Error('You cannot invest in your own company.')
+          if (amt % 10) throw new Error('Invest in steps of $10.')
+          clean[coid] = amt
+          sum += amt
+        }
+        const budget = teacher ? r.sharkBudget : r.budget
+        if (sum > budget) throw new Error(`That is $${sum - budget} more than you have to invest.`)
+        const who = teacher ? 'shark' : u.uid
+        const by = (((db.invest ??= {})[classId] ??= {})[roundId] ??= {})
+        by[who] = clean
+        retotal(r, by)
+        save()
+        return { alloc: clean, left: budget - sum }
+      },
+      async close(classId, roundId) {
+        const r = db.rounds?.[classId]?.[roundId]
+        if (!r || r.status !== 'open') throw new Error('That funding round is not open.')
+        const by = db.invest?.[classId]?.[roundId] ?? {}
+        retotal(r, by)
+        const companies = Object.values(db.companies[classId] ?? {})
+        const top = Math.max(0, ...companies.map((c) => r.totals[c.id] ?? 0))
+        const sharkTop = Math.max(0, ...companies.map((c) => r.shark[c.id] ?? 0))
+        const gift = (uid: string, badge: string) =>
+          applyEvent(playerOf(classId, uid), { t: 'gift', badge }, MANIFEST, { now: Date.now(), trusted: true })
+        r.results = {}
+        const winners = new Set<string>()
+        for (const c of companies) {
+          const raised = r.totals[c.id] ?? 0
+          const tags: string[] = []
+          let xp = 0
+          if (r.goal > 0 && raised >= r.goal) (tags.push('funded'), (xp += 100))
+          if (top > 0 && raised === top) (tags.push('top'), (xp += 150), winners.add(c.id))
+          if (sharkTop > 0 && (r.shark[c.id] ?? 0) === sharkTop) (tags.push('shark'), (xp += 50))
+          r.results[c.id] = { raised, backers: r.backers[c.id] ?? 0, shark: r.shark[c.id] ?? 0, xp, tags }
+          if (xp > 0) c.bonus = [...(c.bonus ?? []).filter((x) => x.id !== r.id), { id: r.id, label: r.name, xp }]
+          if (tags.includes('funded')) c.memberIds.forEach((u) => gift(u, 'funded'))
+          if (tags.includes('shark')) c.memberIds.forEach((u) => gift(u, 'shark'))
+        }
+        for (const [uid, a] of Object.entries(by)) if (uid !== 'shark' && Object.entries(a).some(([coid, v]) => v > 0 && winners.has(coid))) gift(uid, 'investor')
+        r.status = 'closed'
+        r.closedAt = Date.now()
+        save()
+        return structuredClone(r)
       },
     },
     async savePlan(classId, companyId, lessonId, plan) {
@@ -461,10 +634,11 @@ export function createLocalBackend(): DemoBackend {
         const link = db.classes[classId].classroom!
         const out = items.map((it) => {
           if (link.coursework[it.lessonId]) return { lessonId: it.lessonId, ok: true, error: 'Already created' }
-          link.coursework[it.lessonId] = { id: id(), link: 'https://classroom.google.com/', points: it.points }
+          link.coursework[it.lessonId] = { id: id(), link: 'https://classroom.google.com/', points: it.points, due: it.due ?? '', state: publish ? 'PUBLISHED' : 'DRAFT', postedAt: Date.now() }
+          const c = db.classes[classId]
+          ;(c.assignments ??= {})[it.lessonId] = { due: it.due ?? '', at: Date.now() }
           return { lessonId: it.lessonId, ok: true }
         })
-        void publish
         save()
         return out
       },
@@ -475,6 +649,35 @@ export function createLocalBackend(): DemoBackend {
         link.lastGradeSync = Date.now()
         save()
         return { updated: known.length, unchanged: 0, skipped: grades.length - known.length, errors: [] }
+      },
+      async setDue(classId, dues) {
+        await backend.assign(classId, Object.entries(dues).map(([lessonId, due]) => ({ lessonId, due })))
+        return { errors: [] }
+      },
+      async check(classId) {
+        await tick()
+        return { checked: Object.keys(db.classes[classId].classroom?.coursework ?? {}).length, gone: [] }
+      },
+      // Pretend turn-in status, worked out from each student's AppVenture progress.
+      async tracking(classId) {
+        await tick()
+        const c = db.classes[classId]
+        const today = new Date().toISOString().slice(0, 10)
+        const students: Record<string, Record<string, { state: 'graded' | 'done' | 'late' | 'missing' | 'assigned'; grade: number | null; link: string }>> = {}
+        for (const m of Object.values(db.members[classId] ?? {})) {
+          const co = m.companyId ? db.companies[classId][m.companyId] : null
+          students[m.uid] = {}
+          for (const [lessonId, cw] of Object.entries(c.classroom?.coursework ?? {})) {
+            const approved = !!co && Object.values(db.submissions[classId] ?? {}).some((s) => s.companyId === co.id && s.lessonId === lessonId && s.status === 'approved')
+            const due = cw.due || c.assignments?.[lessonId]?.due || ''
+            students[m.uid][lessonId] = {
+              state: approved ? 'done' : due && due < today ? 'missing' : 'assigned',
+              grade: null,
+              link: 'https://classroom.google.com/',
+            }
+          }
+        }
+        return { at: Date.now(), students }
       },
     },
 
@@ -519,7 +722,7 @@ function safeGet(k: string) {
 function seed(): DB {
   const day = 86_400_000
   const now = Date.now()
-  const db: DB = { version: VERSION, users: {}, classes: {}, members: {}, companies: {}, submissions: {}, players: { 'demo-class': {} }, help: {}, idle: {} }
+  const db: DB = { version: VERSION, users: {}, classes: {}, members: {}, companies: {}, submissions: {}, players: { 'demo-class': {} }, help: {}, idle: {}, rounds: {}, invest: {} }
   const teacher: UserProfile = { uid: 'demo-teacher', name: 'Demo Teacher', role: 'teacher', classIds: ['demo-class'] }
   db.users[teacher.uid] = teacher
   db.classes['demo-class'] = {
@@ -727,5 +930,26 @@ function seed(): DB {
     },
   }
   db.idle['demo-class'] = { 's-jordan': now }
+  // Markets, pitch cards, and a few assigned lessons, so the new screens have something to show.
+  const extra: Record<string, { markets: string[]; pitch: NonNullable<Company['pitch']> }> = {
+    'co-pirates': { markets: ['gamers', 'students'], pitch: { product: 'Coin Chase', oneLiner: 'A 60-second coin race you can play between classes.', problem: 'Short breaks are boring and most games take too long.', ask: 'We will add 3 new levels and a best-score board.', link: '' } },
+    'co-snap': { markets: ['creators'], pitch: { product: 'Sticker Cam', oneLiner: 'Take a photo and draw on it in seconds.', problem: 'Photo apps have too many buttons for quick edits.', ask: 'We will add stamps and a save button.', link: '' } },
+    'co-byte': { markets: ['families'], pitch: { product: '', oneLiner: '', problem: '', ask: '', link: '' } },
+  }
+  for (const [coid, x] of Object.entries(extra)) {
+    const c = db.companies['demo-class'][coid]
+    if (!c) continue
+    c.markets = x.markets
+    c.market = x.markets[0]
+    if (x.pitch.product) c.pitch = x.pitch
+  }
+  const iso = (d: number) => new Date(now + d * day).toISOString().slice(0, 10)
+  db.classes['demo-class'].assignments = {
+    'core-hello': { due: iso(-20), at: now - 28 * day },
+    'core-events': { due: iso(-14), at: now - 28 * day },
+    'core-variables': { due: iso(-6), at: now - 20 * day },
+    'core-conditionals': { due: iso(2), at: now - 10 * day },
+    'core-loops': { due: iso(9), at: now - 3 * day },
+  }
   return db
 }

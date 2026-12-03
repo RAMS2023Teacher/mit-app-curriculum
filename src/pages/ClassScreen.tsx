@@ -18,6 +18,11 @@ const EMPTY_BOARD: ClassBoard = { goal: '', question: '', answer: '', timerEnd: 
 /** The 14 stops every company passes, in order (studio lessons depend on the chosen path). */
 const STOPS = ['👋', '⚡', '📦', '🔀', '🧪', '🔁', '📋', '🧩', '🏢', '🏢', '🏢', '🏆', '🚀', '🧗']
 
+import { Skyline } from '../components/Skyline'
+import { FundingBoard } from '../components/FundingBoard'
+import { ArcadeControls } from '../components/ArcadeControls'
+import { usePref } from '../lib/prefs'
+
 function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
@@ -30,6 +35,7 @@ function useNow(ms = 1000) {
 const two = (n: number) => String(n).padStart(2, '0')
 
 export function ClassScreen() {
+  const [sky, setSky] = usePref('screen-sky', false)
   const { classId } = useParams()
   const data = useClassData(classId)
   const now = useNow()
@@ -166,6 +172,12 @@ export function ClassScreen() {
       </header>
 
       {editing && <BoardEditor classId={data.cls.id} board={board} />}
+      {editing && backend.game && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="screen-label">🎮 Arcade</div>
+          <ArcadeControls classId={data.cls.id} cls={data.cls} />
+        </div>
+      )}
 
       <div className="screen-grid">
         <section className="screen-col">
@@ -205,13 +217,20 @@ export function ClassScreen() {
         </section>
 
         <section className="card screen-race">
-          <div className="screen-label">🏁 Race to Launch Day</div>
-          <div className="race-stops" aria-hidden="true">
+          {backend.pitch && <FundingBoard classId={data.cls.id} companies={companies} big />}
+          <div className="spread">
+            <div className="screen-label">{sky ? '🏙️ Startup Street' : '🏁 Race to Launch Day'}</div>
+            <button className="small" onClick={() => setSky(!sky)} aria-pressed={sky}>
+              {sky ? '🏁 Show the race' : '🏙️ Show the skyline'}
+            </button>
+          </div>
+          {sky && <Skyline companies={companies} progress={data.progress} />}
+          <div className="race-stops" aria-hidden="true" style={sky ? { display: 'none' } : undefined}>
             {STOPS.map((s, i) => (
               <span key={i}>{s}</span>
             ))}
           </div>
-          <div className="race-rows">
+          <div className="race-rows" style={sky ? { display: 'none' } : undefined}>
             {companies.map((c) => {
               const p = data.progress.get(c.id)!
               const pos = p.position.startsWith('fork:') ? `🔀 ${BRANCHES[p.position.slice(5)].label}` : getLesson(p.position)?.title

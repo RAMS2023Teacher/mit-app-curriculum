@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Launch Lap: manual test</title>
+    <style>
+      body { margin: 0; padding: 12px; font-family: sans-serif; background: #eef1fa; color: #1b2350; }
+      canvas { display: block; width: 960px; max-width: 100%; aspect-ratio: 16 / 9; border: 4px solid #1b2350; border-radius: 12px; }
+      .row { margin: 8px 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      pre { background: #fff; padding: 8px; border-radius: 8px; min-height: 3em; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" width="960" height="540"></canvas>
+    <div class="row">
+      <button id="restart">Restart</button>
+      <button id="stop">Stop early</button>
+      <label>Seconds <input id="seconds" type="number" value="45" min="3" max="120" style="width: 4em" /></label>
+      <label>Power-up level <input id="level" type="number" value="0" min="0" max="3" style="width: 3em" /></label>
+      <label><input id="calm" type="checkbox" /> less motion</label>
+    </div>
+    <pre id="out">Racing…</pre>
+    <script type="module">
+      import { lap } from '/src/arcade/lap.ts'
+
+      // A simple coloured square stands in for the App Buddy.
+      const buddy = document.createElement('canvas')
+      buddy.width = buddy.height = 88
+      const b = buddy.getContext('2d')
+      b.fillStyle = '#7a5cff'
+      b.fillRect(8, 8, 72, 72)
+      b.fillStyle = '#fff'
+      b.fillRect(22, 26, 14, 14)
+      b.fillRect(52, 26, 14, 14)
+
+      const canvas = document.getElementById('game')
+      const out = document.getElementById('out')
+      const params = new URLSearchParams(location.search)
+      if (params.has('seconds')) document.getElementById('seconds').value = params.get('seconds')
+      if (params.has('level')) document.getElementById('level').value = params.get('level')
+      let run = null
+      window.sounds = []
+
+      function start() {
+        if (run) run.stop()
+        const level = Number(document.getElementById('level').value) || 0
+        out.textContent = `Racing ${lap.name} ${lap.icon}: ${lap.how} [${lap.controls.join(' | ')}]`
+        window.result = null
+        const mine = lap.play(canvas, {
+          buddy,
+          seconds: Number(document.getElementById('seconds').value) || 45,
+          powerups: { turbo: level, shield: level, magnet: level, rocket: level, grip: level },
+          lessMotion: document.getElementById('calm').checked,
+          sfx: (name) => window.sounds.push(name),
+        })
+        run = mine
+        mine.done.then((result) => {
+          if (run !== mine) return
+          window.result = result
+          out.textContent = 'Result: ' + JSON.stringify(result, null, 2)
+        })
+      }
+      document.getElementById('restart').onclick = start
+      document.getElementById('stop').onclick = () => run && run.stop()
+      start()
+    </script>
+  </body>
+</html>

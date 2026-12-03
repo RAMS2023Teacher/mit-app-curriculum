@@ -1,0 +1,258 @@
+/* Company headquarters (HqTower) and the class skyline (Skyline). */
+
+.hq-tower {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-width: 0;
+}
+.hq-svg {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  font-family: var(--body, 'Nunito', system-ui, sans-serif);
+}
+.hq-full .hq-svg {
+  width: 360px;
+  border: 3px solid var(--outline, #1b2350);
+  border-radius: 18px;
+  box-shadow: 0 5px 0 var(--outline, #1b2350);
+  background: #c9e8ff;
+}
+.hq-small .hq-svg {
+  width: 120px;
+  overflow: visible;
+}
+
+/* text inside the picture */
+.hq-room {
+  font-family: var(--display, 'Lilita One', 'Arial Rounded MT Bold', sans-serif);
+  font-size: 13.5px;
+  fill: #fff;
+  stroke: #1b2350;
+  stroke-width: 3.2px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  letter-spacing: 0.2px;
+}
+.hq-room-gold {
+  fill: #ffe27a;
+}
+.hq-wip {
+  font-family: var(--display, 'Lilita One', 'Arial Rounded MT Bold', sans-serif);
+  font-size: 12.5px;
+  fill: #1b2350;
+}
+.hq-market {
+  font-family: var(--body, 'Nunito', system-ui, sans-serif);
+  font-weight: 900;
+  font-size: 10.5px;
+  fill: #1b2350;
+}
+.hq-heli {
+  font-family: var(--display, 'Lilita One', 'Arial Rounded MT Bold', sans-serif);
+  font-size: 13px;
+  fill: #ffc928;
+}
+.hq-banner {
+  font-family: var(--display, 'Lilita One', 'Arial Rounded MT Bold', sans-serif);
+  font-size: 16px;
+  fill: #1b2350;
+  letter-spacing: 1px;
+}
+
+/* the line under the picture */
+.hq-line {
+  margin: 0;
+  max-width: 360px;
+  padding: 8px 14px;
+  border: 3px solid var(--outline, #1b2350);
+  border-radius: 14px;
+  background: var(--panel, #fff);
+  box-shadow: 0 4px 0 var(--outline, #1b2350);
+  color: var(--ink, #1b2350);
+  font: 800 14px/1.35 var(--body, 'Nunito', system-ui, sans-serif);
+  text-align: center;
+}
+
+/* gentle motion only */
+.hq-flag {
+  animation: hq-sway 3.2s ease-in-out infinite alternate;
+}
+.hq-twinkle,
+.hq-firework {
+  animation: hq-twinkle 2.6s ease-in-out infinite alternate;
+}
+@keyframes hq-sway {
+  from {
+    transform: skewY(-4deg);
+  }
+  to {
+    transform: skewY(4deg);
+  }
+}
+@keyframes hq-twinkle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hq-flag,
+  .hq-twinkle,
+  .hq-firework {
+    animation: none;
+  }
+}
+html.mo-less .hq-flag,
+html.mo-less .hq-twinkle,
+html.mo-less .hq-firework {
+  animation: none;
+}
+
+/* ---------- skyline ---------- */
+.hq-skyline {
+  --hq-label-h: 58px;
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  border: 3px solid var(--outline, #1b2350);
+  border-radius: 18px;
+  box-shadow: 0 5px 0 var(--outline, #1b2350);
+  overflow: hidden;
+  background: #c9e8ff;
+}
+.hq-skyline-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.hq-skyline-scroll:focus-visible {
+  outline: 3px solid var(--brand, #2f6bff);
+  outline-offset: -3px;
+}
+.hq-skyline-row {
+  display: flex;
+  align-items: flex-end;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 0 10px;
+  list-style: none;
+  /* label strip, pavement edge and road run the whole width of the street */
+  background:
+    linear-gradient(
+      to top,
+      #fff 0,
+      #fff var(--hq-label-h),
+      #4a5380 var(--hq-label-h),
+      #4a5380 calc(var(--hq-label-h) + 5.5px),
+      #d5dcf0 calc(var(--hq-label-h) + 5.5px),
+      #d5dcf0 calc(var(--hq-label-h) + 8px),
+      transparent calc(var(--hq-label-h) + 8px)
+    ),
+    linear-gradient(180deg, #6cc0ff 0, #c9e8ff 70%, #eef8ff 100%);
+}
+.hq-lot {
+  flex: none;
+  width: 120px;
+}
+.hq-lot-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  margin: 0;
+  padding: 30px 0 0;
+  box-shadow: none;
+  border: 0;
+  background: none;
+  color: var(--ink, #1b2350);
+  font: inherit;
+  text-align: center;
+}
+.hq-lot-btn {
+  cursor: pointer;
+}
+.hq-lot-btn:hover .hq-svg,
+.hq-lot-btn:focus-visible .hq-svg {
+  transform: translateY(-3px);
+}
+.hq-lot-btn:focus-visible {
+  outline: 3px solid var(--brand, #2f6bff);
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+.hq-lot .hq-svg {
+  transition: transform 0.12s ease-out;
+}
+.hq-lot .hq-tower {
+  gap: 0;
+}
+.hq-lot-label {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: var(--hq-label-h);
+  padding: 0 5px;
+  line-height: 1.2;
+}
+.hq-lot-name {
+  overflow: hidden;
+  font: 400 15px/1.2 var(--display, 'Lilita One', 'Arial Rounded MT Bold', sans-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hq-lot-floors {
+  color: var(--ink-2, #3f4a7c);
+  font-size: 13px;
+  font-weight: 800;
+}
+.hq-lot-me .hq-lot-body {
+  background: linear-gradient(to bottom, rgba(255, 201, 40, 0.5), rgba(255, 201, 40, 0.15) 60%, transparent calc(100% - var(--hq-label-h) - 8px));
+  border-radius: 12px 12px 0 0;
+}
+.hq-lot-me .hq-lot-label {
+  background: #fff3c4;
+  box-shadow: inset 0 -5px 0 var(--gold, #ffc928);
+}
+.hq-lot-tag {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 9px;
+  border: 2px solid var(--outline, #1b2350);
+  border-radius: 999px;
+  background: var(--gold, #ffc928);
+  box-shadow: 0 2px 0 var(--outline, #1b2350);
+  font: 400 12.5px/1.4 var(--display, 'Lilita One', 'Arial Rounded MT Bold', sans-serif);
+  white-space: nowrap;
+}
+.hq-skyline-empty {
+  margin: 0;
+  padding: 16px;
+  border: 3px dashed var(--line, #cfdaf5);
+  border-radius: 18px;
+  color: var(--ink-2, #3f4a7c);
+  font-weight: 800;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hq-lot .hq-svg {
+    transition: none;
+  }
+}
+html.mo-less .hq-lot .hq-svg {
+  transition: none;
+}

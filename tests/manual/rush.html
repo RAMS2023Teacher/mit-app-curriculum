@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bug Dash manual test</title>
+    <style>
+      body { margin: 0; padding: 16px; background: #10163a; color: #fff; font: 16px sans-serif; }
+      canvas { display: block; width: 960px; max-width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; }
+      .row { margin: 12px 0; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+      button { font: bold 16px sans-serif; padding: 8px 14px; border-radius: 8px; border: 0; cursor: pointer; }
+      pre { background: #1b2350; padding: 12px; border-radius: 8px; min-height: 3em; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" width="960" height="540"></canvas>
+    <div class="row">
+      <button id="start">Start again</button>
+      <button id="stop">Stop early</button>
+      <label>Seconds <input id="seconds" type="number" value="45" min="3" max="120" style="width: 4em" /></label>
+      <label><input id="less" type="checkbox" /> Less motion</label>
+      <label>Power-ups (turbo, shield, magnet, rocket)
+        <input id="pu" value="0,1,0,0" style="width: 6em" /></label>
+    </div>
+    <pre id="out">Playing…</pre>
+    <script type="module">
+      import { rush } from '/src/arcade/rush.ts'
+
+      const canvas = document.getElementById('game')
+      const out = document.getElementById('out')
+      const params = new URLSearchParams(location.search)
+      for (const id of ['seconds', 'pu']) if (params.has(id)) document.getElementById(id).value = params.get(id)
+      if (params.has('less')) document.getElementById('less').checked = true
+
+      // A simple coloured square stands in for the App Buddy.
+      const buddy = document.createElement('canvas')
+      buddy.width = buddy.height = 64
+      const b = buddy.getContext('2d')
+      b.fillStyle = '#ff8a3d'
+      b.fillRect(4, 4, 56, 56)
+      b.lineWidth = 4
+      b.strokeStyle = '#1b2350'
+      b.strokeRect(4, 4, 56, 56)
+      b.fillStyle = '#1b2350'
+      b.fillRect(34, 20, 8, 10)
+      b.fillRect(48, 20, 8, 10)
+
+      let current = null
+      window.sfxLog = []
+
+      function start() {
+        if (current) current.stop()
+        const [turbo, shield, magnet, rocket] = document.getElementById('pu').value.split(',').map((n) => Number(n) || 0)
+        out.textContent = `${rush.icon} ${rush.name}: ${rush.how}\n${rush.controls.join(' · ')}\nPlaying…`
+        window.rushResult = null
+        const game = rush.play(canvas, {
+          buddy,
+          seconds: Number(document.getElementById('seconds').value) || 45,
+          powerups: { turbo, shield, magnet, rocket },
+          lessMotion: document.getElementById('less').checked,
+          sfx: (name) => window.sfxLog.push(name),
+        })
+        current = game
+        game.done.then((result) => {
+          if (current !== game) return
+          window.rushResult = result
+          out.textContent = 'Result: ' + JSON.stringify(result, null, 2)
+        })
+      }
+
+      document.getElementById('start').onclick = start
+      document.getElementById('stop').onclick = () => current && current.stop()
+      start()
+    </script>
+  </body>
+</html>

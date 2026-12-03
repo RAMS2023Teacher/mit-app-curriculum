@@ -1,5 +1,5 @@
-import type { Approval, CapstonePlan, ClassBoard, ClassRoom, ClassroomCourse, Desk, HelpRequest, HelpWhere, ClassSettings, Company, LogoSpec, Member, QuizResult, Role, Submission, UserProfile } from '../types'
-import type { GameEvent, GameResult, Player, PlayerCard } from '../game/types'
+import type { Approval, CapstonePlan, FundingRound, Pitch, Tracking, ClassBoard, ClassRoom, ClassroomCourse, Desk, HelpRequest, HelpWhere, ClassSettings, Company, LogoSpec, Member, QuizResult, Role, Submission, UserProfile } from '../types'
+import type { ArcadeFinish, GameEvent, GameResult, Player, PlayerCard } from '../game/types'
 
 export type Unsub = () => void
 
@@ -44,7 +44,12 @@ export interface Backend {
   createCompany(classId: string, data: { name: string; tagline: string; logo: LogoSpec }): Promise<Company>
   joinCompany(classId: string, inviteCode: string): Promise<Company>
   leaveCompany(classId: string, companyId: string, uid?: string): Promise<void>
-  updateCompany(classId: string, companyId: string, patch: { name?: string; tagline?: string; logo?: LogoSpec }): Promise<void>
+  updateCompany(classId: string, companyId: string, patch: { name?: string; tagline?: string; logo?: LogoSpec; pitch?: Pitch }): Promise<void>
+  /** Pick who the company builds for. slot 0 = main market, 1 = the market it diversifies into. */
+  setMarket(classId: string, companyId: string, market: string, slot: 0 | 1): Promise<void>
+  /** Teacher: assign lessons with optional due dates ('YYYY-MM-DD' or ''). */
+  assign(classId: string, items: { lessonId: string; due: string }[]): Promise<void>
+  unassign(classId: string, lessonId: string): Promise<void>
   chooseBranch(classId: string, companyId: string, branchId: string, lessonId: string | null): Promise<void>
   /** Store a student's quiz result (keeps their best). Teachers pass excused results for a student. */
   /** `answers` (the option picked for each question) lets the server mark the quiz itself and pay personal XP. */
@@ -60,6 +65,9 @@ export interface Backend {
 
   /** Translate page text (Google Apps Script version only). Returns one translation per input, in order. */
   translate?: (lang: string, texts: string[]) => Promise<string[]>
+
+  /** Pitch Day funding rounds (not in the Firebase version). */
+  pitch?: PitchApi
 
   /** ✋ Help requests and idle markers (not in the Firebase version). */
   help?: HelpApi
@@ -79,6 +87,8 @@ export interface NewAssignment {
   title: string
   description: string
   points: number
+  /** 'YYYY-MM-DD' or '' */
+  due?: string
 }
 
 export interface GradeUpdate {
@@ -95,6 +105,21 @@ export interface ClassroomApi {
   createAssignments(classId: string, items: NewAssignment[], publish: boolean): Promise<{ lessonId: string; ok: boolean; error?: string }[]>
   /** Write draft grades; the teacher returns them in Classroom. */
   pushGrades(classId: string, grades: GradeUpdate[]): Promise<{ updated: number; unchanged: number; skipped: number; errors: string[] }>
+  /** Change due dates here and on posted Classroom work. */
+  setDue(classId: string, dues: Record<string, string>): Promise<{ errors: string[] }>
+  /** Re-read posted work from Classroom (points, dates, deleted ones). */
+  check(classId: string): Promise<{ checked: number; gone: string[] }>
+  /** Who turned in what, from Classroom. Answers from a short cache unless `fresh`. */
+  tracking(classId: string, fresh?: boolean): Promise<Tracking>
+}
+
+export interface PitchApi {
+  watchRounds(classId: string, cb: (r: FundingRound[]) => void): Unsub
+  /** My own investments: roundId → companyId → dollars. */
+  mine(classId: string): Promise<Record<string, Record<string, number>>>
+  open(classId: string, opts: { name?: string; budget?: number; sharkBudget?: number; goal?: number; hide?: boolean }): Promise<FundingRound>
+  invest(classId: string, roundId: string, alloc: Record<string, number>): Promise<{ alloc: Record<string, number>; left: number }>
+  close(classId: string, roundId: string): Promise<FundingRound>
 }
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -134,6 +159,14 @@ export interface GameApi {
   buy(classId: string, item: string): Promise<GameResult>
   saveAvatar(classId: string, avatar: Record<string, string>): Promise<GameResult>
   giveBadge(classId: string, uid: string): Promise<{ given: boolean }>
+  /** "Save up for it": pin a shop item as a goal ('' clears it). */
+  setGoal(classId: string, item: string): Promise<GameResult>
+  /** Add any class gift of play time to my bank. */
+  arcadeSync(classId: string): Promise<void>
+  arcadeStart(classId: string, game: string): Promise<{ runId: string; seconds: number; bank: number }>
+  arcadeFinish(classId: string, runId: string, score: number): Promise<ArcadeFinish>
+  /** Teacher: open for N minutes, close, or give everyone N minutes of play. */
+  arcadeClass(classId: string, action: 'open' | 'close' | 'gift', minutes?: number): Promise<void>
 }
 
 export interface DataInfo {

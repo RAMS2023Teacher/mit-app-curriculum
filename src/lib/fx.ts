@@ -1,3 +1,4 @@
+import { lessMotion } from './display'
 // Game feel: sounds (made with Web Audio, no files) and small celebrations.
 // "Less motion" (the system setting) keeps the sounds and drops the movement.
 import { BADGES, LEVELS } from '../game/catalog'
@@ -8,7 +9,7 @@ const SOUND_KEY = 'appventure-sound'
 let audio: AudioContext | null = null
 let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 }
 
-export const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+export const reduceMotion = () => lessMotion()
 
 export function soundOn() {
   try {

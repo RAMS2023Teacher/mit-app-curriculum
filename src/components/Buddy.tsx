@@ -186,6 +186,18 @@ export function Buddy({ avatar, size = 96, title }: { avatar?: Record<string, st
         <circle cx="82" cy={t + 6} r="3" fill="#ffc928" />
       </g>
     ),
+    helmet: (
+      <g stroke={INK} strokeWidth="3" strokeLinejoin="round">
+        <path
+          d={`M${55 - B.half},${B.eyeY + 9} L${55 - B.half},${t} Q${55 - B.half},${t - 21} 60,${t - 21} Q${65 + B.half},${t - 21} ${65 + B.half},${t} L${65 + B.half},${B.eyeY + 9} Q${65 + B.half},${B.eyeY + 14} ${62 + B.half},${B.eyeY + 14} L${57 + B.half},${B.eyeY + 14} L${57 + B.half},${t + 9} L${63 - B.half},${t + 9} L${63 - B.half},${B.eyeY + 14} L${58 - B.half},${B.eyeY + 14} Q${55 - B.half},${B.eyeY + 14} ${55 - B.half},${B.eyeY + 9} Z`}
+          fill="#e2394b"
+        />
+        <path d={`M53,${t - 20.5} L53,${t + 5} L67,${t + 5} L67,${t - 20.5} Z`} fill="#fff" strokeWidth="2" />
+        <path d={`M57.5,${t - 20} L57.5,${t + 5} L62.5,${t + 5} L62.5,${t - 20} Z`} fill="#2f6bff" stroke="none" />
+        <rect x={52 - B.half} y={t + 5} width={B.half * 2 + 16} height="8" rx="4" fill="#2a3566" />
+        <path d={`M${58 - B.half},${t + 8} l10,0`} stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+      </g>
+    ),
     crown: <path d={`M42,${t + 2} L42,${t - 16} L51,${t - 7} L60,${t - 20} L69,${t - 7} L78,${t - 16} L78,${t + 2} Z`} fill="#ffc928" stroke={INK} strokeWidth="3" strokeLinejoin="round" />,
   }
 
@@ -227,6 +239,15 @@ export function Buddy({ avatar, size = 96, title }: { avatar?: Record<string, st
       <g stroke={INK} strokeWidth="2.5" strokeLinejoin="round">
         <path d={`M55,${bt - 10} l5,8 l5,-8 Z`} fill="#2f6bff" />
         <circle cx="60" cy={bt + 3} r="6.5" fill="#ffc928" />
+      </g>
+    ),
+    trophy: (
+      <g transform={`translate(${Math.min(60 + B.half + 9, 103)},${my - 6})`} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M-8,-6 q-7,0 -5,6 q1,4 6,4 M8,-6 q7,0 5,6 q-1,4 -6,4" fill="none" />
+        <path d="M-8,-9 L8,-9 L8,-1 Q8,8 0,8 Q-8,8 -8,-1 Z" fill="#ffc928" />
+        <rect x="-2" y="8" width="4" height="5" fill="#f2ab00" />
+        <rect x="-7" y="13" width="14" height="5" rx="1.5" fill="#f2ab00" />
+        <path d="M-4,-5 l0,4" stroke="#fff" strokeWidth="2" opacity="0.8" />
       </g>
     ),
     cape: null,
@@ -271,12 +292,50 @@ export function Buddy({ avatar, size = 96, title }: { avatar?: Record<string, st
         ))}
       </g>
     ),
+    arcade: (
+      <g clipPath={`url(#c${id})`}>
+        <rect width="120" height="120" fill="#1a1038" />
+        <rect y="84" width="120" height="36" fill="#2a1458" />
+        <g stroke="#ff4fd8" strokeWidth="1.5" opacity="0.75">
+          <path d="M0,84 H120 M0,93 H120 M0,106 H120" />
+          {[-60, -20, 20, 60, 100, 140, 180].map((x, i) => (
+            <path key={x} d={`M${28 + i * 10.7},84 L${x},120`} />
+          ))}
+        </g>
+        {[14, 29, 44, 60, 76, 91, 106].map((x, i) => (
+          <g key={x}>
+            <circle cx={x} cy={i % 2 ? 15 : 11} r="6" fill={['#ffe14a', '#4be3ff', '#ff4fd8', '#6dff8f'][i % 4]} opacity="0.25" />
+            <circle cx={x} cy={i % 2 ? 15 : 11} r="3" fill={['#ffe14a', '#4be3ff', '#ff4fd8', '#6dff8f'][i % 4]} />
+          </g>
+        ))}
+        {[[10, 44, '#4be3ff'], [110, 52, '#ffe14a'], [12, 70, '#ff4fd8'], [108, 30, '#6dff8f']].map(([x, yy, c], i) => (
+          <path key={i} d={`M${x},${(yy as number) - 4} v8 M${(x as number) - 4},${yy} h8`} stroke={c as string} strokeWidth="2" strokeLinecap="round" />
+        ))}
+      </g>
+    ),
+    track: (
+      <g clipPath={`url(#c${id})`}>
+        <rect width="120" height="120" fill="#57c26b" />
+        <rect width="120" height="34" fill="#9ad8ff" />
+        <path d="M0,34 Q30,24 60,34 T120,34 V40 H0 Z" fill="#3fa655" />
+        <ellipse cx="60" cy="88" rx="66" ry="34" fill="none" stroke="#fff" strokeWidth="24" />
+        <ellipse cx="60" cy="88" rx="66" ry="34" fill="none" stroke="#e2394b" strokeWidth="24" strokeDasharray="7 7" />
+        <ellipse cx="60" cy="88" rx="66" ry="34" fill="none" stroke="#4a4f63" strokeWidth="19" />
+        <ellipse cx="60" cy="88" rx="66" ry="34" fill="none" stroke="#fff" strokeWidth="1.8" strokeDasharray="6 6" opacity="0.9" />
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <rect key={i} x={54 + (i % 2) * 6} y={112.5 + Math.floor(i / 2) * 2.5 - 2.5} width="6" height="2.5" fill={Math.floor(i / 2) % 2 ? '#1b2350' : '#fff'} />
+        ))}
+      </g>
+    ),
   }
 
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={title ?? 'App Buddy avatar'} style={{ flex: 'none', display: 'block' }}>
       {title && <title>{title}</title>}
       <defs>
+        <clipPath id={`c${id}`}>
+          <rect width="120" height="120" rx="22" />
+        </clipPath>
         <linearGradient id={`b${id}`} x1="0" y1="0" x2={a.color === 'rainbow' ? '1' : '0'} y2="1">
           <stop offset="0" stopColor={c1} />
           {a.color === 'rainbow' && <stop offset="0.35" stopColor="#ffc928" />}

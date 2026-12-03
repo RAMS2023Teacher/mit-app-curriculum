@@ -10,6 +10,9 @@ import { usePlayer } from '../game/hooks'
 import { spendable } from '../game/rules.js'
 import { Buddy } from '../components/Buddy'
 import { LevelBar } from './MePage'
+import { HqTower } from '../components/HqTower'
+import { MyAssignments } from '../components/MyAssignments'
+import { getMarket } from '../game/markets'
 
 type Data = ReturnType<typeof useClassData>
 
@@ -100,6 +103,35 @@ export function StudentDashboard({ data }: { data: Data }) {
               </Link>
             )
           )}
+        </div>
+      </div>
+
+      <MyAssignments classId={cls!.id} cls={cls!} progress={p} />
+
+      <div className="card hq-home" style={{ marginBottom: 20 }}>
+        <div className="spread">
+          <h3 style={{ margin: 0 }}>🏙️ {company.name} HQ</h3>
+          <span className="row" style={{ gap: 6 }}>
+            {(company.markets ?? []).map((m) => {
+              const mk = getMarket(m)
+              return mk ? (
+                <span key={m} className="chip" title={`You build for ${mk.name}`}>
+                  {mk.icon} {mk.name}
+                </span>
+              ) : null
+            })}
+            {backend.pitch && !(company.markets ?? []).length && (
+              <Link className="btn small gold" to={`/class/${cls!.id}/pitch`}>
+                🎯 Pick your market
+              </Link>
+            )}
+            <Link className="small" to={`/class/${cls!.id}/tree`}>
+              See the whole street →
+            </Link>
+          </span>
+        </div>
+        <div className="hq-home-pic">
+          <HqTower company={company} progress={p} showLine />
         </div>
       </div>
 
