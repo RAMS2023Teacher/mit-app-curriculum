@@ -1,30 +1,82 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import '../styles/screen.css'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, FormEvent, ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { backend } from '../data'
-import { useWatch } from '../data/hooks'
+import { useClassData, useWatch } from '../data/hooks'
 import { usePlayers } from '../game/hooks'
 import { Buddy } from '../components/Buddy'
-import { sfx } from '../lib/fx'
-import type { Desk } from '../types'
-import { useClassData } from '../data/hooks'
-import type { ClassBoard, Company } from '../types'
-import { getLesson } from '../curriculum'
+import { setSound, sfx, soundOn } from '../lib/fx'
+import { lessMotion } from '../lib/display'
+import { todayYmd } from '../lib/due'
+import type { ClassBoard, ClassRoom, Company, Desk, Submission } from '../types'
+import { ALL_LESSONS, LESSONS_IN_ORDER, getLesson } from '../curriculum'
 import { BRANCHES } from '../curriculum/tree'
 import { Logo } from '../components/Logo'
-import { LevelBadge, Loading, timeAgo, useAction } from '../components/ui'
-
-const EMPTY_BOARD: ClassBoard = { goal: '', question: '', answer: '', timerEnd: null }
-
-/** The 14 stops every company passes, in order (studio lessons depend on the chosen path). */
-const STOPS = ['👋', '⚡', '📦', '🔀', '🧪', '🔁', '📋', '🧩', '🏢', '🏢', '🏢', '🏆', '🚀', '🧗']
-
+import { LevelBadge, Loading, timeAgo } from '../components/ui'
 import { Skyline } from '../components/Skyline'
 import { FundingBoard } from '../components/FundingBoard'
 import { ArcadeControls } from '../components/ArcadeControls'
+import { SpeakButton } from '../components/Speak'
+import { ScreenReview, useDialogKeys } from '../components/ScreenReview'
+import type { ReviewChoice } from '../components/ScreenReview'
 import { usePref } from '../lib/prefs'
+import {
+  STAGE_W,
+  addMinutes,
+  cleanAgenda,
+  clockAnnounce,
+  clockParts,
+  clockState,
+  customQuestionLive,
+  focusLessonId,
+  formatLeft,
+  formatTime,
+  initials,
+  nameSize,
+  parseEndTime,
+  peerHelpers,
+  pickQuestion,
+  pickWins,
+  raceLayout,
+  racePct,
+  reviewQueue,
+  safeName,
+  stageFit,
+  stopsFor,
+  textSize,
+  timeInputValue,
+  waitInfo,
+} from '../lib/screen'
+import type { ClockPhase } from '../lib/screen'
 
-function useNow(ms = 1000) {
-  const [now, setNow] = useState(Date.now())
+const EMPTY_BOARD: ClassBoard = { goal: '', question: '', answer: '', timerEnd: null }
+const DEFAULT_GOAL = 'Keep building! Finish your current lesson, then try the Remix.'
+const ORDER = LESSONS_IN_ORDER.map((l) => l.id)
+const END_CHIPS = [10, 15, 20, 30, 45]
+
+// ------------------------------------------------------------------ small hooks
+
+/** Scale the fixed stage to the window. Re-fit on resize, full screen, and when the fonts arrive. */
+function useStage() {
+  const [fit, setFit] = useState(() => stageFit(window.innerWidth, window.innerHeight))
+  useEffect(() => {
+    const on = () => setFit(stageFit(window.innerWidth, window.innerHeight))
+    window.addEventListener('resize', on)
+    document.addEventListener('fullscreenchange', on)
+    void document.fonts?.ready.then(on).catch(() => {})
+    on()
+    return () => {
+      window.removeEventListener('resize', on)
+      document.removeEventListener('fullscreenchange', on)
+    }
+  }, [])
+  return fit
+}
+
+/** A slow tick for "3 min ago" texts. The second-by-second clock lives in ClockCard only. */
+function useSlowNow(ms = 15_000) {
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), ms)
     return () => clearInterval(t)
@@ -32,79 +84,461 @@ function useNow(ms = 1000) {
   return now
 }
 
-const two = (n: number) => String(n).padStart(2, '0')
+/** Things we just acted on: hidden at once, and for `ttl` ms so a slow poll cannot bring them back. */
+function useTombs(ttl: number) {
+  const [map, setMap] = useState<Record<string, number>>({})
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach((t) => clearTimeout(t)), [])
+  const add = useCallback(
+    (key: string) => {
+      setMap((m) => ({ ...m, [key]: Date.now() + ttl }))
+      timers.current.push(window.setTimeout(() => setMap((m) => Object.fromEntries(Object.entries(m).filter(([, until]) => until > Date.now()))), ttl + 100))
+    },
+    [ttl],
+  )
+  const remove = useCallback((key: string) => setMap((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== key))), [])
+  const has = useCallback((key: string) => (map[key] ?? 0) > Date.now(), [map])
+  return { add, remove, has }
+}
+
+/** Height of a box in stage pixels (a CSS transform does not change it). Null until measured. */
+function useBoxHeight(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [h, setH] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const box = ref.current
+    if (!on || !box) return
+    const read = () => setH(box.clientHeight)
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(read)
+    ro.observe(box)
+    return () => ro.disconnect()
+  }, [on])
+  return [ref, on ? h : null] as const
+}
+
+/** Hide the `[data-fit]` children that do not fit in the box (whole items, never half of one). */
+function fitBox(box: HTMLElement): number {
+  const items = [...box.querySelectorAll<HTMLElement>(':scope > [data-fit]')]
+  for (const el of items) el.hidden = false
+  if (box.scrollHeight <= box.clientHeight + 1) return 0
+  const more = box.querySelector<HTMLElement>(':scope > [data-more]')
+  const limit = box.clientHeight - (more ? more.offsetHeight : 0) + 1
+  const first = items.findIndex((el) => el.offsetTop + el.offsetHeight > limit)
+  if (first < 0) return 0
+  for (const el of items.slice(first)) el.hidden = true
+  return items.length - first
+}
+
+function FitList({ className = '', children, more }: { className?: string; children: ReactNode; more?: (cut: number) => ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [cut, setCut] = useState(0)
+  // After every paint of the list: measure again (cheap: a handful of rows).
+  useLayoutEffect(() => {
+    const n = ref.current ? fitBox(ref.current) : 0
+    if (n !== cut) setCut(n)
+  })
+  useEffect(() => {
+    const box = ref.current
+    if (!box) return
+    const again = () => setCut(fitBox(box))
+    void document.fonts?.ready.then(again).catch(() => {})
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(again)
+    ro.observe(box)
+    return () => ro.disconnect()
+  }, [])
+  return (
+    <div ref={ref} className={`cs-fit ${className}`}>
+      {children}
+      {cut > 0 && more && (
+        <div data-more className="cs-more">
+          {more(cut)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ the one clock
+
+/**
+ * Time now, or time left in class. It ticks by itself, so the rest of the screen
+ * (every logo and avatar) is not drawn again each second.
+ */
+const ClockCard = memo(function ClockCard({
+  timerEnd,
+  timerStart,
+  error,
+  onSet,
+}: {
+  timerEnd: number | null
+  timerStart: number | null
+  error: string
+  onSet: (end: number | null, start: number | null) => void
+}) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(t)
+  }, [])
+  const [changing, setChanging] = useState(false)
+  const [value, setValue] = useState('')
+  const [formError, setFormError] = useState('')
+  const [said, setSaid] = useState('')
+  const state = clockState(timerEnd, timerStart, now)
+  const phase = state.phase
+
+  // State changes only: one soft chime and one polite line for screen readers. Never on first load.
+  const before = useRef<ClockPhase | null>(null)
+  useEffect(() => {
+    const text = clockAnnounce(before.current, phase)
+    before.current = phase
+    if (!text) return
+    setSaid(text)
+    sfx.ready() // silent when sound is off
+  }, [phase])
+
+  const start = (end: number) => {
+    setChanging(false)
+    setFormError('')
+    onSet(end, Date.now())
+  }
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const r = parseEndTime(value, Date.now())
+    if ('error' in r) setFormError(r.error)
+    else start(r.end)
+  }
+  const showForm = phase === 'none' || changing
+  const t = clockParts(now)
+
+  return (
+    <div className={`card cs-clock ${showForm ? 'setting' : phase}`}>
+      <div className="cs-sr" role="status" aria-live="polite">
+        {said}
+      </div>
+      {showForm ? (
+        <>
+          <div className="cs-label">🕐 Time now</div>
+          <div className="cs-clock-big" aria-label={`Time now ${t.time} ${t.ampm}`}>
+            {t.time}
+            <span className="cs-ampm">{t.ampm}</span>
+          </div>
+          <div className="cs-clock-sub">{new Date(now).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+          <form className="cs-end-form" onSubmit={submit}>
+            <label htmlFor="cs-end">Class ends at</label>
+            <input
+              id="cs-end"
+              type="time"
+              value={value}
+              onChange={(e) => {
+                setValue(e.target.value)
+                setFormError('')
+              }}
+            />
+            <button className="go cs-btn-sm" type="submit">
+              Start
+            </button>
+          </form>
+          <div className="cs-chips" role="group" aria-label="Or class ends in">
+            {END_CHIPS.map((m) => (
+              <button key={m} type="button" className="cs-chip" onClick={() => start(Date.now() + m * 60_000)} aria-label={`Class ends in ${m} minutes`}>
+                {m} min
+              </button>
+            ))}
+            {changing && (
+              <button type="button" className="cs-chip" onClick={() => (setChanging(false), setFormError(''))}>
+                Cancel
+              </button>
+            )}
+          </div>
+          {(formError || error) && (
+            <div className="cs-note bad" role="alert">
+              {formError || error}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="cs-label">{phase === 'over' ? '🔔 Class is over' : '⏳ Time left in class'}</div>
+          {phase === 'over' ? (
+            <div className="cs-clock-over">Save and export your .aia</div>
+          ) : (
+            <div className="cs-clock-big" role="timer" aria-live="off" aria-label={`${Math.ceil(state.left / 60)} minutes left in class`}>
+              {formatLeft(state.left)}
+            </div>
+          )}
+          <div className="cs-clock-sub">
+            Now {formatTime(now)} · Class {phase === 'over' ? 'ended' : 'ends'} {formatTime(timerEnd ?? now)}
+          </div>
+          {state.progress !== null && (
+            <div className="cs-bar" role="progressbar" aria-label="Class time used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(state.progress * 100)}>
+              <div style={{ width: `${state.progress * 100}%` }} />
+            </div>
+          )}
+          {state.saveNote && <div className="cs-save">💾 Save your work</div>}
+          <div className="cs-chips">
+            <button type="button" className="cs-chip" onClick={() => onSet(addMinutes(timerEnd, Date.now()), timerStart ?? Date.now())} aria-label="Add 5 minutes">
+              +5 min
+            </button>
+            <button
+              type="button"
+              className="cs-chip"
+              onClick={() => {
+                setValue(timerEnd && phase !== 'over' ? timeInputValue(timerEnd) : '')
+                setChanging(true)
+              }}
+            >
+              Change
+            </button>
+            <button type="button" className="cs-chip" onClick={() => onSet(null, null)}>
+              Clear
+            </button>
+          </div>
+          {error && (
+            <div className="cs-note bad" role="alert">
+              {error}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+})
+
+// ------------------------------------------------------------------ the page
+
+interface Win {
+  key: string
+  at: number
+  icon: string
+  name: string
+  rest: string
+  company: Company
+  who: string
+  group: string
+}
 
 export function ClassScreen() {
   const [sky, setSky] = usePref('screen-sky', false)
   const { classId } = useParams()
   const data = useClassData(classId)
-  const now = useNow()
-  const [editing, setEditing] = useState(false)
-  const [reveal, setReveal] = useState(false)
-  const board = data.cls?.board ?? EMPTY_BOARD
-  // ✋ help requests and 💤 idle students (checked every 10 seconds).
+  const stage = useStage()
+  const now = useSlowNow()
+  const serverBoard = data.cls?.board ?? EMPTY_BOARD
+  const hide = serverBoard.hide ?? {}
+  const boardRef = useRef(serverBoard)
+  useEffect(() => {
+    boardRef.current = serverBoard
+  })
+
+  // ---- small messages
+  const [toast, setToast] = useState('')
+  const toastTimer = useRef(0)
+  const say = useCallback((text: string) => {
+    setToast(text)
+    clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(''), 5000)
+  }, [])
+  useEffect(() => () => clearTimeout(toastTimer.current), [])
+
+  // ---- the timer: saves ONLY the timer fields, and paints at once
+  const [timerNow, setTimerNow] = useState<{ timerEnd: number | null; timerStart: number | null } | null>(null)
+  const [timerError, setTimerError] = useState('')
+  const timerSeq = useRef(0)
+  const setTimer = useCallback(
+    (timerEnd: number | null, timerStart: number | null) => {
+      if (!classId) return
+      const seq = ++timerSeq.current
+      setTimerNow({ timerEnd, timerStart })
+      setTimerError('')
+      backend
+        .updateClass(classId, { board: { ...boardRef.current, timerEnd, timerStart } })
+        .then(() => {
+          // Keep our value until the next poll has surely caught up.
+          setTimeout(() => seq === timerSeq.current && setTimerNow(null), 25_000)
+        })
+        .catch(() => {
+          if (seq !== timerSeq.current) return
+          setTimerNow(null)
+          setTimerError('Could not save the timer. Try again.')
+        })
+    },
+    [classId],
+  )
+  useEffect(() => {
+    if (timerNow && serverBoard.timerEnd === timerNow.timerEnd) setTimerNow(null)
+  }, [timerNow, serverBoard.timerEnd])
+  const timer = timerNow ?? { timerEnd: serverBoard.timerEnd ?? null, timerStart: serverBoard.timerStart ?? null }
+
+  // ---- ✋ help requests and 💤 idle students (checked every 10 seconds)
   const desk = useWatch<Desk>(classId && backend.help && data.isTeacher ? (cb) => backend.help!.watchDesk(classId, cb) : null, [classId, data.isTeacher])
   const cards = usePlayers(backend.game ? classId : undefined)
   const helpRef = useRef<HTMLElement>(null)
   const seen = useRef<Set<string> | null>(null)
+  const [flash, setFlash] = useState(0)
+  const [pulse, setPulse] = useState(false)
+  const pulseTimer = useRef(0)
+  const flashHelp = useCallback(() => {
+    setFlash((n) => n + 1)
+    setPulse(true)
+    clearTimeout(pulseTimer.current)
+    pulseTimer.current = window.setTimeout(() => setPulse(false), 6000)
+  }, [])
+  useEffect(() => () => clearTimeout(pulseTimer.current), [])
   useEffect(() => {
     if (!desk) return
-    const now = new Set(desk.help.map((h) => h.uid + ':' + h.at))
+    const keys = new Set(desk.help.map((h) => h.uid + ':' + h.at))
     // Ring the doorbell (twice) for each request that wasn't there a moment ago. Not on first load.
-    if (seen.current && [...now].some((k) => !seen.current!.has(k))) sfx.doorbell()
-    seen.current = now
-  }, [desk])
-  const needHelp = new Set((desk?.help ?? []).map((h) => h.uid))
-  const idle = new Set((desk?.idle ?? []).filter((u) => !needHelp.has(u)))
+    if (seen.current && [...keys].some((k) => !seen.current!.has(k))) {
+      sfx.doorbell()
+      flashHelp()
+    }
+    seen.current = keys
+  }, [desk, flashHelp])
 
+  const helped = useTombs(20_000)
+  const [helpError, setHelpError] = useState('')
+  const helpList = useMemo(() => (desk?.help ?? []).filter((h) => !helped.has(h.uid + ':' + h.at)), [desk, helped.has])
+  const needHelp = useMemo(() => new Set(helpList.map((h) => h.uid)), [helpList])
+  const idle = useMemo(() => new Set(hide.idle ? [] : (desk?.idle ?? []).filter((u) => !needHelp.has(u))), [desk, needHelp, hide.idle])
+  const markHelped = (uid: string, at: number, name: string) => {
+    if (!classId || !backend.help) return
+    const key = uid + ':' + at
+    helped.add(key)
+    setHelpError('')
+    backend.help.done(classId, uid).catch(() => {
+      helped.remove(key)
+      setHelpError(`Could not save for ${name}. Try again.`)
+    })
+  }
+
+  // ---- sound, full screen, offline
+  const [sound, setSoundShown] = useState(soundOn)
+  useEffect(() => {
+    const on = () => setSoundShown(soundOn())
+    window.addEventListener('appventure-sound', on)
+    window.addEventListener('storage', on)
+    return () => {
+      window.removeEventListener('appventure-sound', on)
+      window.removeEventListener('storage', on)
+    }
+  }, [])
+  const testBell = () => {
+    const wasOff = !soundOn()
+    if (wasOff) setSound(true)
+    sfx.doorbell()
+    say(`${wasOff ? 'Sound is on now. ' : ''}This is the sound when a student asks for help`)
+  }
+  const [full, setFull] = useState(() => !!document.fullscreenElement)
+  useEffect(() => {
+    const on = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
+  const leaveFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {})
+  }
+  const toggleFull = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else {
+        if (!document.documentElement.requestFullscreen) throw new Error('no full screen')
+        await document.documentElement.requestFullscreen()
+      }
+    } catch {
+      say('Press F11, or the full-screen key on a Chromebook')
+    }
+  }
+  const [online, setOnline] = useState(true)
+  useEffect(() => {
+    const on = (e: Event) => setOnline((e as CustomEvent<boolean>).detail !== false)
+    window.addEventListener('appventure-online', on)
+    return () => window.removeEventListener('appventure-online', on)
+  }, [])
+
+  // ---- companies and the race
   const companies = useMemo(
-    () => [...(data.companies ?? [])].sort((a, b) => (data.progress.get(b.id)?.xp ?? 0) - (data.progress.get(a.id)?.xp ?? 0)),
+    () => [...(data.companies ?? [])].sort((a, b) => (data.progress.get(b.id)?.xp ?? 0) - (data.progress.get(a.id)?.xp ?? 0) || a.name.localeCompare(b.name)),
     [data.companies, data.progress],
   )
+  // A company that moved forward since the last update hops. Never on first load.
+  const doneBefore = useRef<Map<string, number> | null>(null)
+  const [hops, setHops] = useState<string[]>([])
+  useEffect(() => {
+    if (data.loading) return
+    const cur = new Map(companies.map((c) => [c.id, data.progress.get(c.id)?.completedCount ?? 0]))
+    const old = doneBefore.current
+    doneBefore.current = cur
+    if (!old || lessMotion()) return
+    const moved = [...cur].filter(([id, n]) => old.has(id) && n > old.get(id)!).map(([id]) => id)
+    if (moved.length === 0) return
+    setHops(moved)
+    const t = setTimeout(() => setHops([]), 2000)
+    return () => clearTimeout(t)
+  }, [companies, data.progress, data.loading])
 
-  // Question of the day: the teacher's, or one from the lesson most companies are on (changes daily).
-  const autoQ = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const c of companies) {
-      const pos = data.progress.get(c.id)?.position ?? ''
-      if (!pos.startsWith('fork:')) counts.set(pos, (counts.get(pos) ?? 0) + 1)
-    }
-    const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
-    const lesson = getLesson(top ?? 'core-hello') ?? getLesson('core-hello')!
-    const day = Math.floor(Date.now() / 86_400_000)
-    const q = lesson.quiz[day % lesson.quiz.length]
-    return { lesson, q }
+  // ---- question of the day: a discussion question, never a graded quiz item
+  const autoLesson = useMemo(() => {
+    const id = focusLessonId(companies.map((c) => data.progress.get(c.id)?.position), ORDER)
+    return getLesson(id ?? ORDER[0]) ?? LESSONS_IN_ORDER[0]
   }, [companies, data.progress])
+  const focus = (serverBoard.lessonId ? getLesson(serverBoard.lessonId) : undefined) ?? autoLesson
+  const today = todayYmd(new Date(now))
+  const question = pickQuestion(serverBoard, today, focus)
+  const [revealFor, setRevealFor] = useState<string | null>(null)
+  const revealed = revealFor === question.text // a new question text is hidden again
 
-  // Recent wins: approved builds and passed quizzes.
+  // ---- recent wins: approved builds and passed quizzes
   const wins = useMemo(() => {
-    const out: { at: number; icon: string; text: string; company?: Company }[] = []
+    const out: Win[] = []
     const byId = new Map(companies.map((c) => [c.id, c]))
     for (const a of data.approvals ?? []) {
       const c = byId.get(a.companyId)
       const l = getLesson(a.lessonId)
       if (!c || !l) continue
-      const who = a.uid ? c.memberNames[a.uid] : c.name
-      out.push({ at: a.at, icon: a.bonus ? '⭐' : '🚀', company: c, text: `${who} shipped ${l.project.name}${a.bonus ? ' + bonus quest' : ''}` })
+      out.push({
+        key: 'a:' + a.id,
+        at: a.at,
+        icon: a.bonus ? '⭐' : '🚀',
+        company: c,
+        name: a.uid ? safeName(c.memberNames[a.uid], c.name) : c.name,
+        rest: `shipped ${l.project.name}${a.bonus ? ' + bonus quest' : ''}`,
+        who: a.uid ?? c.id,
+        group: c.id,
+      })
     }
+    const pass = (data.cls?.settings.quizPassPercent ?? 70) / 100
     for (const c of companies) {
-      for (const [lessonId, byUser] of Object.entries(c.quizzes)) {
+      for (const [lessonId, byUser] of Object.entries(c.quizzes ?? {})) {
         const l = getLesson(lessonId)
-        for (const r of Object.values(byUser)) {
-          if (r.excused || !l || r.total === 0 || r.score / r.total < (data.cls?.settings.quizPassPercent ?? 70) / 100) continue
-          out.push({ at: r.at, icon: r.score === r.total ? '💯' : '🧠', company: c, text: `${r.byName} passed the ${l.title} quiz` })
+        if (!l) continue
+        for (const [uid, r] of Object.entries(byUser ?? {})) {
+          if (!r || r.excused || r.total === 0 || r.score / r.total < pass) continue
+          out.push({
+            key: `q:${c.id}:${lessonId}:${uid}`,
+            at: r.at,
+            icon: r.score === r.total ? '💯' : '🧠',
+            company: c,
+            name: safeName(r.byName, safeName(c.memberNames[uid], 'A student')),
+            rest: `passed the ${l.title} quiz`,
+            who: uid,
+            group: c.id,
+          })
         }
       }
     }
-    return out.sort((a, b) => b.at - a.at).slice(0, 6)
-  }, [companies, data.approvals, data.cls])
+    return pickWins(out, now)
+  }, [companies, data.approvals, data.cls, now])
 
-  // Peer help: for each lesson a company is on now, who has already finished it?
+  // ---- peer help: for each lesson a company is on now, who has already finished it?
   const experts = useMemo(() => {
     const current = new Map<string, string[]>()
     for (const c of companies) {
       const pos = data.progress.get(c.id)?.position ?? ''
-      if (!pos || pos.startsWith('fork:')) continue
+      if (!pos || !getLesson(pos)) continue
       current.set(pos, [...(current.get(pos) ?? []), c.id])
     }
     return [...current.entries()]
@@ -112,265 +546,491 @@ export function ClassScreen() {
         lesson: getLesson(lessonId)!,
         done: companies.filter((c) => !here.includes(c.id) && data.progress.get(c.id)?.lessons[lessonId]?.status === 'complete'),
       }))
-      .filter((e) => e.lesson && e.done.length > 0)
-      .slice(0, 4)
-  }, [companies, data.progress])
+      .filter((e) => e.done.length > 0)
+      .sort((a, b) => Number(b.lesson.id === focus.id) - Number(a.lesson.id === focus.id) || ORDER.indexOf(a.lesson.id) - ORDER.indexOf(b.lesson.id))
+  }, [companies, data.progress, focus])
+  const helperList = useMemo(
+    () =>
+      companies.map((c) => ({
+        id: c.id,
+        name: c.name,
+        completed: Object.entries(data.progress.get(c.id)?.lessons ?? {})
+          .filter(([, l]) => l?.status === 'complete')
+          .map(([id]) => id),
+      })),
+    [companies, data.progress],
+  )
+
+  // ---- work review from the display
+  const reviewed = useTombs(30_000)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [reviewError, setReviewError] = useState('')
+  const queue = useMemo(() => reviewQueue(data.submissions, reviewed.has), [data.submissions, reviewed.has])
+  const doReview = (sub: Submission, choice: ReviewChoice) => {
+    if (!classId) return
+    reviewed.add(sub.id)
+    setReviewError('')
+    if (choice.status === 'approved') sfx.coin()
+    backend.review(classId, sub.id, choice).catch(() => {
+      reviewed.remove(sub.id)
+      setReviewError(`Could not save for ${safeName(sub.companyName, 'that company')}. Try again.`)
+    })
+  }
+
+  const [setup, setSetup] = useState(false)
+  const showExperts = !hide.experts && experts.length > 0
+  const [rowsRef, rowsH] = useBoxHeight(!stage.narrow && !sky && !data.loading && !!data.cls && data.isTeacher)
 
   if (data.loading) return <Loading />
   if (!data.cls) return <div className="page">Class not found.</div>
   if (!data.isTeacher) return <div className="page">Only the teacher can open the Class Screen.</div>
+  const cls = data.cls
 
-  const d = new Date(now)
-  const clock = `${((d.getHours() + 11) % 12) + 1}:${two(d.getMinutes())}`
-  const left = board.timerEnd ? Math.max(0, Math.round((board.timerEnd - now) / 1000)) : null
-  const question = board.question.trim() ? { q: board.question, options: [] as string[], answer: board.answer, from: '' } : null
+  const layout = raceLayout(companies.length, stage.narrow ? null : rowsH)
+  const required = Math.max(1, ...companies.map((c) => data.progress.get(c.id)?.requiredCount ?? 0)) || 14
+  const stops = stopsFor(companies.length ? required : 14)
+  const columns = layout.cols === 2 ? [companies.slice(0, layout.rows), companies.slice(layout.rows)] : [companies]
+  const showHelp = helpList.length > 0 || !!helpError
+  const showWins = !hide.wins
+  const rightEmpty = !showHelp && !showWins
+  const goal = serverBoard.goal.trim() || DEFAULT_GOAL
+  const agenda = cleanAgenda(serverBoard.agenda)
+  const stageStyle: CSSProperties | undefined = stage.narrow ? undefined : { width: STAGE_W, height: stage.height, transform: `translate(${stage.x}px, ${stage.y}px) scale(${stage.scale})` }
+
+  const flag = (uid: string) => (needHelp.has(uid) ? 'help' : idle.has(uid) ? 'idle' : '')
+
+  const raceRow = (c: Company) => {
+    const p = data.progress.get(c.id) // may be missing for a moment after a company is made
+    const pos = p?.position ?? ''
+    const where = pos.startsWith('fork:') ? `🔀 ${BRANCHES[pos.slice(5)]?.label ?? 'Choosing a path'}` : (getLesson(pos)?.title ?? '')
+    const pct = racePct(p?.completedCount, p?.requiredCount) * 100
+    const hands = c.memberIds.filter((u) => needHelp.has(u)).length
+    const sleepy = c.memberIds.filter((u) => idle.has(u)).length
+    const hop = hops.includes(c.id)
+    return (
+      <div key={c.id} className="cs-row" data-company={c.id} style={{ height: stage.narrow ? undefined : layout.rowH }}>
+        <div className="cs-row-name">
+          {p && layout.badge > 0 && <LevelBadge level={p.level} size={layout.badge} />}
+          <div className="cs-row-text">
+            <div className={`cs-co ${nameSize(c.name, layout.cols === 2)}`}>
+              <span translate="no">{c.name}</span>
+              {!layout.crew && hands > 0 && (
+                <span className="cs-flag help" aria-label={`${hands} need help`}>
+                  ✋{hands > 1 ? hands : ''}
+                </span>
+              )}
+              {!layout.crew && sleepy > 0 && (
+                <span className="cs-flag" aria-label={`${sleepy} idle`}>
+                  💤{sleepy > 1 ? sleepy : ''}
+                </span>
+              )}
+            </div>
+            {layout.now && where && <div className="cs-now">{where}</div>}
+            {layout.crew && (
+              <div className="cs-crew">
+                {c.memberIds.map((uid) => {
+                  const name = safeName(c.memberNames[uid])
+                  const f = flag(uid)
+                  return (
+                    <span key={uid} className={`cs-member ${f}`} title={name}>
+                      {backend.game ? <Buddy avatar={cards?.find((x) => x.uid === uid)?.avatar} size={26} title={name} /> : <span className="cs-initials" translate="no">{initials(name)}</span>}
+                      {f === 'help' && <i aria-label="needs help">✋</i>}
+                      {f === 'idle' && <i aria-label="idle">💤</i>}
+                    </span>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="cs-track" style={{ '--n': p?.requiredCount || required } as CSSProperties}>
+          <div className="cs-fill" style={{ width: `${pct}%` }} />
+          <div className={`cs-logo ${hop ? 'hop' : ''}`} style={{ left: `${pct}%` }}>
+            <Logo logo={c.logo} size={stage.narrow ? 40 : layout.logo} title={c.name} />
+            {hop && <i aria-hidden="true">⭐</i>}
+          </div>
+        </div>
+        <div className="cs-xp xp-num">⭐ {p?.xp ?? 0}</div>
+      </div>
+    )
+  }
 
   return (
-    <div className="screen">
-      <header className="screen-top">
-        <div className="screen-class">
-          <span className="brand-mark">⚡</span> {data.cls.name}
-        </div>
-        <div className="screen-clock" aria-label="Current time">
-          {clock}
-          <small>{d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</small>
-        </div>
-        <div className={`screen-timer ${left === 0 ? 'done' : ''}`} aria-live="polite">
-          {left === null ? (
-            <span className="muted">No timer</span>
-          ) : left === 0 ? (
-            "⏰ Time's up!"
-          ) : (
-            <>
-              ⏱ {Math.floor(left / 60)}:{two(left % 60)}
-              <small>work time left</small>
-            </>
-          )}
-        </div>
-        <div className="row screen-controls">
-          {needHelp.size > 0 && (
-            <button className="help-alert" onClick={() => helpRef.current?.scrollIntoView({ block: 'center' })}>
-              ✋ {needHelp.size} need{needHelp.size === 1 ? 's' : ''} help
-            </button>
-          )}
-          {idle.size > 0 && <span className="idle-count">💤 {idle.size} idle</span>}
-          {backend.help && (
-            <button className="small" onClick={() => sfx.doorbell()} title="Play a test doorbell. Also turns sound on for this computer." aria-label="Test the help doorbell">
-              🔔
-            </button>
-          )}
-          <button className="small" onClick={() => setEditing(!editing)} aria-pressed={editing}>
-            ⚙ {editing ? 'Done' : 'Edit'}
-          </button>
-          <button className="small" onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}>
-            ⛶ Full screen
-          </button>
-          <Link to={`/class/${data.cls.id}`} className="btn small">
-            ✕ Exit
-          </Link>
-        </div>
-      </header>
-
-      {editing && <BoardEditor classId={data.cls.id} board={board} />}
-      {editing && backend.game && (
-        <div className="card" style={{ marginBottom: 14 }}>
-          <div className="screen-label">🎮 Arcade</div>
-          <ArcadeControls classId={data.cls.id} cls={data.cls} />
-        </div>
-      )}
-
-      <div className="screen-grid">
-        <section className="screen-col">
-          <div className="card screen-goal">
-            <div className="screen-label">🎯 Today's mission</div>
-            <div className="screen-goal-text">{board.goal.trim() || 'Keep building! Finish your current lesson, then try the Remix.'}</div>
+    <div className={`cs ${stage.narrow ? 'narrow' : 'staged'}`}>
+      <div className="cs-stage" style={stageStyle}>
+        <header className="cs-top">
+          <div className="cs-class">
+            <span className="brand-mark">⚡</span>
+            <span className="cs-class-name" translate="no">
+              {cls.name}
+            </span>
           </div>
-          <div className="card screen-q">
-            <div className="screen-label">❓ Question of the day</div>
-            {question ? (
-              <>
-                <div className="screen-q-text">{question.q}</div>
-                {question.answer && (reveal ? <div className="alert good pop">{question.answer}</div> : null)}
-              </>
-            ) : (
-              <>
-                <div className="screen-q-text">{autoQ.q.q}</div>
-                <ol className="screen-opts" type="A">
-                  {autoQ.q.options.map((o, i) => (
-                    <li key={o} className={reveal && i === autoQ.q.answer ? 'right' : ''}>
-                      {o}
-                    </li>
-                  ))}
-                </ol>
-                {reveal && <div className="alert good pop">💡 {autoQ.q.explain}</div>}
-                <div className="small muted">
-                  From {autoQ.lesson.icon} {autoQ.lesson.title}
-                </div>
-              </>
+          <div className="cs-pills">
+            {needHelp.size > 0 && (
+              <button
+                className={`cs-pill help ${pulse ? 'pulse' : ''}`}
+                onClick={() => {
+                  flashHelp()
+                  helpRef.current?.focus({ preventScroll: !stage.narrow })
+                  if (stage.narrow) helpRef.current?.scrollIntoView({ block: 'center' })
+                }}
+              >
+                ✋ {needHelp.size} need{needHelp.size === 1 ? 's' : ''} help
+              </button>
             )}
-            {(!question || question.answer) && (
-              <button className="small" style={{ marginTop: 10 }} onClick={() => setReveal(!reveal)}>
-                {reveal ? 'Hide answer' : 'Reveal answer'}
+            {idle.size > 0 && <span className="cs-pill idle">💤 {idle.size} idle</span>}
+            {queue.length > 0 && (
+              <button className="cs-pill review" onClick={() => setReviewOpen(true)}>
+                📥 {queue.length} to review
               </button>
             )}
           </div>
-        </section>
-
-        <section className="card screen-race">
-          {backend.pitch && <FundingBoard classId={data.cls.id} companies={companies} big />}
-          <div className="spread">
-            <div className="screen-label">{sky ? '🏙️ Startup Street' : '🏁 Race to Launch Day'}</div>
-            <button className="small" onClick={() => setSky(!sky)} aria-pressed={sky}>
-              {sky ? '🏁 Show the race' : '🏙️ Show the skyline'}
+          <div className="cs-controls">
+            {backend.help && (
+              <>
+                {!sound && <span className="cs-soundoff">🔇 Sound is off</span>}
+                <button className="cs-btn-sm" onClick={testBell} title="Play the help sound. Turns sound on for this computer." aria-label="Test the help sound">
+                  🔔
+                </button>
+              </>
+            )}
+            <button className="cs-btn-sm" onClick={() => setSetup(true)} aria-haspopup="dialog">
+              ⚙ Setup
             </button>
+            <button className="cs-btn-sm" onClick={() => void toggleFull()} aria-pressed={full}>
+              ⛶ {full ? 'Exit full screen' : 'Full screen'}
+            </button>
+            <Link to={`/class/${cls.id}`} className="btn cs-btn-sm" onClick={leaveFull}>
+              ✕ Exit
+            </Link>
           </div>
-          {sky && <Skyline companies={companies} progress={data.progress} />}
-          <div className="race-stops" aria-hidden="true" style={sky ? { display: 'none' } : undefined}>
-            {STOPS.map((s, i) => (
-              <span key={i}>{s}</span>
-            ))}
+        </header>
+
+        {!online && (
+          <div className="cs-offline" role="status">
+            📡 Can't reach AppVenture. Retrying…
           </div>
-          <div className="race-rows" style={sky ? { display: 'none' } : undefined}>
-            {companies.map((c) => {
-              const p = data.progress.get(c.id)!
-              const pos = p.position.startsWith('fork:') ? `🔀 ${BRANCHES[p.position.slice(5)].label}` : getLesson(p.position)?.title
-              const pct = Math.min(1, p.completedCount / p.requiredCount)
-              return (
-                <div key={c.id} className="race-row">
-                  <div className="race-name">
-                    <LevelBadge level={p.level} size={30} />
-                    <div style={{ minWidth: 0 }}>
-                      <div className="race-co">{c.name}</div>
-                      <div className="race-now">{pos}</div>
-                      {backend.game && (
-                        <div className="race-crew">
-                          {c.memberIds.map((uid) => (
-                            <span key={uid} className={`crew ${needHelp.has(uid) ? 'help' : idle.has(uid) ? 'idle' : ''}`} title={c.memberNames[uid]}>
-                              <Buddy avatar={cards?.find((x) => x.uid === uid)?.avatar} size={26} title={c.memberNames[uid]} />
-                              {needHelp.has(uid) && <i>✋</i>}
-                              {idle.has(uid) && <i>💤</i>}
-                            </span>
+        )}
+
+        <div className={`cs-grid ${rightEmpty ? 'two' : ''} ${layout.cols === 2 ? 'wide' : ''}`}>
+          <section className="cs-col cs-left">
+            <ClockCard timerEnd={timer.timerEnd} timerStart={timer.timerStart} error={timerError} onSet={setTimer} />
+
+            <div className="card cs-goal">
+              <div className="cs-label">🎯 Today's mission</div>
+              <div className={`cs-goal-text ${textSize(goal, [70, 120, 180])}`}>{goal}</div>
+              {agenda.length > 0 && (
+                <ol className="cs-agenda">
+                  {agenda.map((line, i) => (
+                    <li key={i}>
+                      <b aria-hidden="true">{i + 1}</b>
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+
+            <div className="card cs-q">
+              <div className="cs-label-row">
+                <div className="cs-label">❓ Question of the day</div>
+                <SpeakButton text={question.text} label="Read the question aloud" />
+              </div>
+              <FitList className="cs-q-body">
+                <div className={`cs-q-text ${textSize(question.text)}`}>{question.text}</div>
+                {question.from && <div className="cs-q-from">From {question.from}</div>}
+                {revealed && question.answer && <div className="alert good pop cs-q-answer">{question.answer}</div>}
+                {question.talk && !revealed && (
+                  <div className="cs-q-talk" data-fit>
+                    <b>👥 Talk with your partner</b>
+                    {question.talk}
+                  </div>
+                )}
+              </FitList>
+              {question.kind === 'custom' && question.answer && (
+                <button className="cs-btn-sm cs-reveal" onClick={() => setRevealFor(revealed ? null : question.text)} aria-pressed={revealed}>
+                  {revealed ? 'Hide answer' : 'Reveal answer'}
+                </button>
+              )}
+            </div>
+          </section>
+
+          <section className="card cs-race">
+            {backend.pitch && (
+              <div className="cs-funding">
+                <FundingBoard classId={cls.id} companies={companies} big />
+              </div>
+            )}
+            <div className="cs-label-row">
+              <div className="cs-label">{sky ? '🏙️ Startup Street' : '🏁 Race to Launch Day'}</div>
+              <button className="cs-btn-sm" onClick={() => setSky(!sky)} aria-pressed={sky}>
+                {sky ? '🏁 Show the race' : '🏙️ Show the skyline'}
+              </button>
+            </div>
+            {sky ? (
+              <div className="cs-sky">
+                <Skyline companies={companies} progress={data.progress} />
+              </div>
+            ) : (
+              <div className={`cs-rows cols-${layout.cols} ${layout.crew ? '' : 'tight'}`} ref={rowsRef}>
+                {companies.length === 0 && <p className="cs-empty">Companies show up here when students make them.</p>}
+                {companies.length > 0 &&
+                  columns.map((list, i) => (
+                    <div key={i} className="cs-rows-col">
+                      {layout.strip && <div className="cs-row cs-strip" aria-hidden="true">
+                        <span />
+                        <div className="cs-stops" style={{ '--n': stops.length } as CSSProperties}>
+                          {stops.map((s, k) => (
+                            <span key={k}>{s}</span>
                           ))}
                         </div>
-                      )}
+                        <span />
+                      </div>}
+                      {list.map(raceRow)}
                     </div>
+                  ))}
+              </div>
+            )}
+            {showExperts && (
+              <div className="cs-experts">
+                <div className="cs-label">🙋 Stuck? Ask an expert</div>
+                {experts.slice(0, companies.length > 6 ? 2 : 4).map(({ lesson, done }) => (
+                  <div key={lesson.id} className="cs-expert">
+                    <span className="cs-expert-lesson">
+                      {lesson.icon} {lesson.title}
+                    </span>
+                    <span className="cs-expert-who">
+                      {done.slice(0, 3).map((c) => (
+                        <span key={c.id} className="chip" translate="no">
+                          <Logo logo={c.logo} size={20} /> {c.name}
+                        </span>
+                      ))}
+                    </span>
                   </div>
-                  <div className="race-track">
-                    <div className="race-fill" style={{ width: `${pct * 100}%` }} />
-                    <div className="race-logo" style={{ left: `${pct * 100}%` }}>
-                      <Logo logo={c.logo} size={44} title={c.name} />
-                    </div>
-                  </div>
-                  <div className="race-xp xp-num">⭐ {p.xp}</div>
-                </div>
-              )
-            })}
-            {companies.length === 0 && <p className="muted">Companies appear here once students form them.</p>}
-          </div>
-          {experts.length > 0 && (
-            <div className="screen-help">
-              <div className="screen-label">🙋 Stuck? Ask an expert</div>
-              {experts.map(({ lesson, done }) => (
-                <div key={lesson.id} className="help-row">
-                  <span className="help-lesson">
-                    {lesson.icon} {lesson.title}
-                  </span>
-                  <span className="row" style={{ gap: 6 }}>
-                    {done.slice(0, 4).map((c) => (
-                      <span key={c.id} className="chip">
-                        <Logo logo={c.logo} size={20} /> {c.name}
-                      </span>
-                    ))}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+                ))}
+              </div>
+            )}
+          </section>
 
-        <section className="screen-col">
-          {(desk?.help.length ?? 0) > 0 && (
-            <section className="card screen-help-list" ref={helpRef}>
-              <div className="screen-label">✋ Needs help</div>
-              {desk!.help.map((h) => (
-                <div key={h.uid} className="help-row-item">
-                  <Buddy avatar={h.avatar} size={38} />
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div className="win-text" translate="no">
-                      {h.name}
+          {!rightEmpty && (
+            <section className="cs-col cs-right">
+              {showHelp && (
+                <section className={`card cs-help ${flash ? (flash % 2 ? 'flash-a' : 'flash-b') : ''}`} ref={helpRef} tabIndex={-1} aria-label="Needs help">
+                  <div className="cs-label">✋ Needs help</div>
+                  {helpError && (
+                    <div className="cs-note bad" role="alert">
+                      {helpError}
                     </div>
-                    <div className="small">{h.where}</div>
-                    {h.note && <div className="small help-note">“{h.note}”</div>}
-                    <div className="small muted">{timeAgo(h.at)}</div>
-                  </div>
-                  <button className="small good" onClick={() => void backend.help!.done(data.cls!.id, h.uid)}>
-                    ✓ Helped
-                  </button>
-                </div>
-              ))}
+                  )}
+                  <FitList className="cs-help-list" more={(n) => `+${n} more`}>
+                    {helpList.map((h) => {
+                      const name = safeName(h.name)
+                      const wait = waitInfo(h.at, now)
+                      const ask = peerHelpers(h.where, h.companyId, ALL_LESSONS, helperList)
+                      return (
+                        <div key={h.uid + ':' + h.at} className={`help-row-item cs-help-row ${wait.level}`} data-fit>
+                          {backend.game ? <Buddy avatar={h.avatar} size={40} /> : <span className="cs-initials big" translate="no">{initials(name)}</span>}
+                          <div className="cs-help-text">
+                            <div className="cs-help-name" translate="no">
+                              {name}
+                            </div>
+                            {h.where && <div className="cs-help-where">{h.where}</div>}
+                            {!hide.helpNotes && h.note && <div className="cs-help-note">“{h.note}”</div>}
+                            {ask.length > 0 && (
+                              <div className="cs-help-ask">
+                                🙋 Ask: <span translate="no">{ask.join(', ')}</span>
+                              </div>
+                            )}
+                          </div>
+                          <div className="cs-help-side">
+                            <span className={`cs-wait ${wait.level}`}>⏱ {wait.text}</span>
+                            <button className="good cs-btn-sm" onClick={() => markHelped(h.uid, h.at, name)}>
+                              ✓ Helped
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </FitList>
+                </section>
+              )}
+              {showWins && (
+                <section className="card cs-wins">
+                  <div className="cs-label">🎉 Recent wins</div>
+                  {wins.length === 0 ? (
+                    <div className="cs-empty">
+                      <span aria-hidden="true">🌱</span> The first win of the week is coming. Will it be yours?
+                    </div>
+                  ) : (
+                    <FitList className="cs-wins-list">
+                      {wins.map((w) => (
+                        <div key={w.key} className="cs-win pop" data-fit>
+                          <span className="cs-win-ic">{w.icon}</span>
+                          <Logo logo={w.company.logo} size={32} />
+                          <div className="cs-win-body">
+                            <div className="cs-win-text">
+                              <span translate="no">{w.name}</span> {w.rest}
+                            </div>
+                            <div className="cs-win-when">{timeAgo(w.at)}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </FitList>
+                  )}
+                </section>
+              )}
             </section>
           )}
-        <section className="card screen-wins">
-          <div className="screen-label">🎉 Recent wins</div>
-          {wins.length === 0 && <p className="muted">Wins show up here as students pass quizzes and ship builds.</p>}
-          {wins.map((w, i) => (
-            <div key={i} className="win pop">
-              <span className="win-ic">{w.icon}</span>
-              {w.company && <Logo logo={w.company.logo} size={30} />}
-              <div style={{ minWidth: 0 }}>
-                <div className="win-text">{w.text}</div>
-                <div className="small muted">{timeAgo(w.at)}</div>
-              </div>
-            </div>
-          ))}
-        </section>
-        </section>
+        </div>
+
+        {toast && (
+          <div className="cs-toast pop" role="status">
+            {toast}
+          </div>
+        )}
+        {setup && (
+          <SetupPanel
+            cls={cls}
+            board={serverBoard}
+            autoLessonTitle={`${autoLesson.icon} ${autoLesson.title}`}
+            bigQuestionFor={(id) => (getLesson(id) ?? autoLesson).bigQuestion ?? ''}
+            onSave={(patch) => backend.updateClass(cls.id, { board: { ...boardRef.current, ...(timerNow ?? {}), ...patch } })}
+            onClose={() => setSetup(false)}
+          />
+        )}
+        {reviewOpen && <ScreenReview items={queue} companies={companies} error={reviewError} onReview={doReview} onClose={() => (setReviewOpen(false), setReviewError(''))} />}
       </div>
     </div>
   )
 }
 
-function BoardEditor({ classId, board }: { classId: string; board: ClassBoard }) {
-  const [goal, setGoal] = useState(board.goal)
-  const [question, setQuestion] = useState(board.question)
-  const [answer, setAnswer] = useState(board.answer)
-  const { busy, error, run } = useAction()
-  const save = (patch: Partial<ClassBoard>) => run(() => backend.updateClass(classId, { board: { ...board, goal, question, answer, ...patch } }))
+// ------------------------------------------------------------------ setup (⚙)
+
+type BoardPatch = Pick<ClassBoard, 'goal' | 'question' | 'answer'> & { agenda: string[]; lessonId: string; questionDay: string; hide: NonNullable<ClassBoard['hide']> }
+
+function SetupPanel({
+  cls,
+  board,
+  autoLessonTitle,
+  bigQuestionFor,
+  onSave,
+  onClose,
+}: {
+  cls: ClassRoom
+  board: ClassBoard
+  autoLessonTitle: string
+  bigQuestionFor: (lessonId: string) => string
+  onSave: (patch: BoardPatch) => Promise<void>
+  onClose: () => void
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  useDialogKeys(box, onClose)
+  // Yesterday's question is not carried over: the box starts blank.
+  const live = customQuestionLive(board, todayYmd())
+  const [goal, setGoal] = useState(board.goal ?? '')
+  const [agenda, setAgenda] = useState(() => [0, 1, 2].map((i) => board.agenda?.[i] ?? ''))
+  const [question, setQuestion] = useState(live ? board.question : '')
+  const [answer, setAnswer] = useState(live ? (board.answer ?? '') : '')
+  const [lessonId, setLessonId] = useState(board.lessonId && getLesson(board.lessonId) ? board.lessonId : '')
+  const [hide, setHide] = useState<NonNullable<ClassBoard['hide']>>({ ...(board.hide ?? {}) })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const big = bigQuestionFor(lessonId)
+
+  const done = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const q = question.trim()
+      await onSave({ goal: goal.trim(), agenda: cleanAgenda(agenda), question: q, answer: q ? answer.trim() : '', lessonId, questionDay: q ? todayYmd() : '', hide })
+      onClose()
+    } catch {
+      setError('Could not save. Try again.')
+      setBusy(false)
+    }
+  }
+  const toggle = (key: keyof NonNullable<ClassBoard['hide']>, label: string) => (
+    <label className="cs-tick">
+      <input type="checkbox" checked={!!hide[key]} onChange={(e) => setHide({ ...hide, [key]: e.target.checked })} />
+      {label}
+    </label>
+  )
+
   return (
-    <div className="card screen-editor">
-      <div className="grid cols-2" style={{ gap: 12 }}>
-        <label className="field">
-          <span>Today's mission (what students should be working on)</span>
-          <textarea rows={2} value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="e.g. Finish Loops & Timers. Done early? Do the Remix, then help another company." />
-        </label>
-        <div>
-          <label className="field">
-            <span>Question of the day (leave empty to pick one from the lessons)</span>
-            <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="e.g. What's the difference between a Clock and a loop?" />
-          </label>
-          <label className="field">
-            <span>Answer (shown when you tap Reveal)</span>
-            <input value={answer} onChange={(e) => setAnswer(e.target.value)} />
-          </label>
+    <div
+      className="cs-overlay"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="cs-modal cs-setup" role="dialog" aria-modal="true" aria-labelledby="cs-setup-title" ref={box} tabIndex={-1}>
+        <div className="cs-modal-head">
+          <h2 id="cs-setup-title">⚙ Set up the screen</h2>
+          <button className="cs-x" onClick={onClose} aria-label="Close without saving">
+            ✕
+          </button>
+        </div>
+        <div className="cs-setup-grid">
+          <div>
+            <label className="field">
+              <span>🎯 Today's mission</span>
+              <textarea rows={2} maxLength={200} value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Finish Loops & Timers. Done early? Do the Remix." data-autofocus />
+            </label>
+            <div className="field">
+              <span className="cs-field-label">Steps for today (up to 3 short lines)</span>
+              {agenda.map((line, i) => (
+                <input key={i} value={line} maxLength={60} aria-label={`Step ${i + 1}`} placeholder={['Build steps 1 to 4', 'Test on your phone', 'Send your .aia'][i]} onChange={(e) => setAgenda(agenda.map((l, k) => (k === i ? e.target.value : l)))} />
+              ))}
+            </div>
+            <fieldset className="cs-toggles">
+              <legend>Show less</legend>
+              {toggle('wins', 'Hide recent wins')}
+              {toggle('experts', 'Hide ask an expert')}
+              {toggle('idle', 'Hide 💤 idle markers')}
+              {toggle('helpNotes', 'Hide help notes')}
+            </fieldset>
+          </div>
+          <div>
+            <label className="field">
+              <span>❓ Question of the day (for today only)</span>
+              <textarea rows={2} maxLength={240} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={big ? `Blank uses: ${big}` : 'Blank uses the lesson question'} />
+            </label>
+            <label className="field">
+              <span>Answer (only shows when you tap Reveal)</span>
+              <input value={answer} maxLength={240} disabled={!question.trim()} onChange={(e) => setAnswer(e.target.value)} />
+            </label>
+            <label className="field">
+              <span>Lesson for the question and experts</span>
+              <select value={lessonId} onChange={(e) => setLessonId(e.target.value)}>
+                <option value="">Automatic: the lesson most companies are on</option>
+                {LESSONS_IN_ORDER.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.icon} {l.title}
+                  </option>
+                ))}
+              </select>
+              {!lessonId && <small className="cs-foot">Now: {autoLessonTitle}</small>}
+            </label>
+            {backend.game && (
+              <div className="cs-arcade">
+                <span className="cs-field-label">🎮 Arcade</span>
+                <ArcadeControls classId={cls.id} cls={cls} />
+              </div>
+            )}
+          </div>
+        </div>
+        {error && (
+          <p className="cs-note bad" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="cs-modal-foot">
+          <span className="cs-foot">⏰ The clock is set on its own card.</span>
+          <button className="go" disabled={busy} onClick={() => void done()}>
+            ✓ Done
+          </button>
         </div>
       </div>
-      <div className="row">
-        <button className="go" disabled={busy} onClick={() => save({})}>
-          Save
-        </button>
-        <span className="muted small" style={{ fontWeight: 800 }}>
-          Work timer:
-        </span>
-        {[5, 10, 15, 20, 30].map((m) => (
-          <button key={m} className="small" disabled={busy} onClick={() => save({ timerEnd: Date.now() + m * 60_000 })}>
-            {m} min
-          </button>
-        ))}
-        <button className="small danger" disabled={busy} onClick={() => save({ timerEnd: null })}>
-          Stop
-        </button>
-      </div>
-      {error && <p className="error">{error}</p>}
     </div>
   )
 }
