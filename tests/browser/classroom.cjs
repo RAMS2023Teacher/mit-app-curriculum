@@ -1,5 +1,5 @@
 const { chromium } = require('playwright')
-const U = 'http://localhost:4300/'
+const U = process.env.URL || 'http://localhost:4300/'
 ;(async () => {
   const b = await chromium.launch(); const errs = []
   const open = async (email, h = '') => { const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(U + '?as=' + encodeURIComponent(email) + (h ? '&h=' + encodeURIComponent(h) : '')); return p }
@@ -14,11 +14,19 @@ const U = 'http://localhost:4300/'
     await t.getByRole('button', { name: /Students/ }).click(); await t.getByText('Ava R.').waitFor(); await t.getByText('Liam K.').waitFor()
   })
   await ok('create core assignments', async () => {
-    await t.getByRole('button', { name: /Classroom/ }).click(); await t.getByRole('button', { name: 'Select core lessons' }).click()
+    await t.getByRole('button', { name: /Classroom/ }).click()
+    // Plan: give the first lesson a due date, then post; the date goes to Classroom with it.
+    await t.getByLabel('Due date for Hello, App Inventor').fill('2030-01-15'); await t.getByRole('button', { name: /Save/ }).click(); await t.getByText(/Saved 1 change/).waitFor()
+    await t.getByRole('tab', { name: /Post/ }).click(); await t.getByRole('button', { name: 'Select core lessons' }).click()
     await t.getByRole('button', { name: /Create \d+ assignment/ }).click(); await t.getByText(/Created \d+ assignment/).waitFor()
     const s = await cr(); const first = Object.values(s.coursework)[0]
     if (Object.keys(s.coursework).length !== 7) throw new Error('count ' + Object.keys(s.coursework).length)
     if (!first.materials[0].link.url.includes('#/class/') || first.state !== 'DRAFT' || first.topicId !== 't1') throw new Error(JSON.stringify(first).slice(0, 200))
+    if (first.dueDate?.year !== 2030 || first.dueDate?.month !== 1 || first.dueDate?.day !== 15) throw new Error('due ' + JSON.stringify(first.dueDate))
+  })
+  await ok('tracking grid lists students and assigned lessons', async () => {
+    await t.getByRole('tab', { name: /Tracking/ }).click(); await t.locator('.cr-grid').getByText('Ava R.').waitFor()
+    const cols = await t.locator('.cr-grid thead th').count(); if (cols !== 8) throw new Error('columns ' + cols)
   })
   const a = await open('ava.r@holliston.k12.ma.us')
   await ok('imported student skips join + role', async () => { await a.getByText('Start your company').waitFor() })
@@ -32,7 +40,7 @@ const U = 'http://localhost:4300/'
   })
   await ok('teacher approves + sends draft grades', async () => {
     await t.reload(); await t.getByRole('button', { name: /Review/ }).first().click(); await t.getByRole('button', { name: /Approve/ }).first().click(); await t.waitForTimeout(1500)
-    await t.getByRole('button', { name: /Classroom/ }).click(); await t.getByRole('button', { name: /Send draft grades/ }).click(); await t.getByText(/Sent \d+ draft grade/).waitFor()
+    await t.getByRole('button', { name: /Classroom/ }).click(); await t.getByRole('tab', { name: /Grades/ }).click(); await t.getByRole('button', { name: /Send draft grades/ }).click(); await t.getByText(/Sent \d+ draft grade/).waitFor()
     const s = await cr(); console.log('     grades:', JSON.stringify(s.grades))
     const g = s.grades['cw1/g1']; if (!(g >= 70)) throw new Error('ava grade ' + g)
     if (s.grades['cw1/g2'] !== undefined) throw new Error('liam should be blank')

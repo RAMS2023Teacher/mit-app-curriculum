@@ -641,6 +641,7 @@ var Game = (function () {
     if (have < price) fail('You need ' + (price - have) + ' more XP to buy that.')
     p.spent += price
     if (item.indexOf('part:') === 0) p.owned[item] = now
+    if (p.goal === item) delete p.goal
     else p.powerups[item.slice(8)] = (p.powerups[item.slice(8)] || 0) + 1
     p.shopLog.unshift({ at: now, item: item, price: price, label: label })
     if (p.shopLog.length > 30) p.shopLog.length = 30
@@ -926,7 +927,7 @@ function api(method, argsJson) {
       }),
     )
   }
-  if (!API_[method]) throw new Error('Unknown action: ' + method)
+  if (!Object.prototype.hasOwnProperty.call(API_, method)) throw new Error('Unknown action: ' + method)
   var mode = MODES_[method] || 'write'
   // Reads take no lock. "slow" actions (Classroom, backups) lock only around their own saves.
   if (mode !== 'write') return JSON.stringify(API_[method].apply(null, [Store_(), me, email].concat(args)))
@@ -1261,7 +1262,7 @@ var API_ = {
         oneLiner: clean_(patch.pitch.oneLiner, 140),
         problem: clean_(patch.pitch.problem, 200),
         ask: clean_(patch.pitch.ask, 200),
-        link: clean_(patch.pitch.link, 300),
+        link: /^https?:\/\//i.test(String(patch.pitch.link || '')) ? clean_(patch.pitch.link, 300) : '',
       }
     }
     db.set('companies/' + cid + '/' + coid, co)
@@ -1946,7 +1947,9 @@ var API_ = {
     withLock_(function (fresh) {
       var cc = cls_(fresh, cid)
       cc.assignments = cc.assignments || {}
+      var known = manifest_().lessons
       for (var id in dues) {
+        if (!known[id]) continue
         var due = /^\d{4}-\d{2}-\d{2}$/.test(String(dues[id] || '')) ? dues[id] : ''
         cc.assignments[id] = { due: due, at: (cc.assignments[id] || {}).at || Date.now() }
         if (cc.classroom && cc.classroom.coursework[id]) cc.classroom.coursework[id].due = due
@@ -1975,7 +1978,12 @@ var API_ = {
     }
     withLock_(function (fresh) {
       var cc = cls_(fresh, cid)
-      for (var id in seen) if (cc.classroom.coursework[id]) for (var k in seen[id]) cc.classroom.coursework[id][k] = seen[id][k]
+      for (var id in seen) {
+        if (!cc.classroom.coursework[id]) continue
+        for (var k in seen[id]) cc.classroom.coursework[id][k] = seen[id][k]
+        // Students see the due date from the class's assignments, so keep that the same as Classroom's.
+        if (cc.assignments && cc.assignments[id]) cc.assignments[id].due = seen[id].due
+      }
       gone.forEach(function (id) { delete cc.classroom.coursework[id] })
       fresh.set('classes/' + cid, cc)
     })

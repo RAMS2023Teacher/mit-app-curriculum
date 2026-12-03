@@ -1,5 +1,7 @@
 // Turns a student's App Buddy into a picture the arcade games can draw on a canvas.
 import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { Buddy } from '../components/Buddy'
 
 const XMLNS = 'http://www.w3.org/2000/svg'
@@ -31,8 +33,12 @@ function plainCircle(size: number): string {
  * `background: false` leaves out the square backdrop, so the Buddy sits cleanly on a game scene.
  */
 export async function buddySvg(avatar: Record<string, string>, size = 128, background = false): Promise<string> {
-  const { renderToStaticMarkup } = await import('react-dom/server')
-  let svg = renderToStaticMarkup(createElement(Buddy, { avatar, size }))
+  // Draw the Buddy into an off-page element and read back its SVG (no server renderer needed).
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  flushSync(() => root.render(createElement(Buddy, { avatar, size })))
+  let svg = host.innerHTML
+  root.unmount()
   if (!background) {
     try {
       const doc = new DOMParser().parseFromString(svg.replace(/^<svg/, `<svg xmlns="${XMLNS}"`), 'image/svg+xml')

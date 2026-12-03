@@ -477,7 +477,8 @@ function TrackingPanel({ data, rows, onPlan }: { data: Data; rows: Rows; onPlan:
   const mismatch = (c: Cell, theirs: { state: TrackState; grade: number | null } | undefined) => {
     if (!theirs) return false
     const turnedIn = theirs.state === 'graded' || theirs.state === 'done' || theirs.state === 'late'
-    return c.key === 'done' ? theirs.state === 'missing' || theirs.grade === null : c.key !== 'na' && turnedIn
+    // Done here but nothing in Classroom (no grade sent, not turned in), or turned in there but not done here.
+    return c.key === 'done' ? !turnedIn && theirs.grade === null : c.key !== 'na' && turnedIn
   }
   let mismatches = 0
   if (cmp) for (const c of rows.cells) if (posted[c.lessonId] && mismatch(c, cmp.students[c.uid]?.[c.lessonId])) mismatches++
@@ -487,7 +488,6 @@ function TrackingPanel({ data, rows, onPlan }: { data: Data; rows: Rows; onPlan:
     ['late', '⏰ Late', 'warn'],
     ['review', '📥 Needs review', 'brand'],
   ]
-  let lastCompany: string | undefined | null = null
 
   return (
     <div className="card cr-track-card">
@@ -574,11 +574,10 @@ function TrackingPanel({ data, rows, onPlan }: { data: Data; rows: Rows; onPlan:
               </tr>
             </thead>
             <tbody>
-              {students.map(({ m, company }) => {
+              {students.map(({ m, company }, i) => {
                 const mine = rows.lessons.map((l) => rows.cell(m.uid, l.id)!)
                 const miss = mine.filter((c) => c.flag === 'missing').length
-                const head = grouped && company?.id !== lastCompany
-                lastCompany = company?.id
+                const head = grouped && (i === 0 || students[i - 1].company?.id !== company?.id)
                 return (
                   <Fragment key={m.uid}>
                     {head && (

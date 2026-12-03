@@ -55,7 +55,9 @@ export function StepView({
       )}
       {short ? (
         <>
-          <p className="step-short">{short}</p>
+          <div className="step-short">
+            <Md text={short} />
+          </div>
           <details className="more step-how">
             <summary>💡 Why? / How?</summary>
             <div style={{ marginTop: 6 }}>
@@ -185,7 +187,8 @@ export function IdeasAndPlan({ lesson, company, classId }: { lesson: Lesson; com
   const rest = (lesson.ideas ?? []).filter((i) => !forMarket.some((x) => x.title === i.title))
   // Then the lesson's own cards, the ones that fit the company's market first.
   rest.sort((a, b) => Number(!!b.markets?.some((m) => markets.includes(m))) - Number(!!a.markets?.some((m) => markets.includes(m))))
-  const ideas = [...forMarket, ...rest]
+  // Keep the wall of cards short: the market's own ideas, then a few others.
+  const ideas = [...forMarket, ...(forMarket.length ? rest.slice(0, 4) : rest)]
   const brief = markets.length ? MARKET_BRIEFS[markets[0]] : null
   const market = markets.length ? getMarket(markets[0]) : null
   const canPlan = !!company && !!classId && !solo

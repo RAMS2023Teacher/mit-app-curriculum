@@ -4,7 +4,7 @@ import { backend } from '../data'
 import type { ClassRoom, Lesson } from '../types'
 import { LESSONS_IN_ORDER, TRACK_INFO } from '../curriculum'
 import { TREE } from '../curriculum/tree'
-import { MONTH_NAMES, SCHOOL_DAYS, isYmd, monthWeeks, nextClassDay, shortDate, spreadDue, todayYmd, weekdayOf } from '../lib/due'
+import { MONTH_NAMES, SCHOOL_DAYS, addDays, isYmd, monthWeeks, nextClassDay, shortDate, spreadDue, todayYmd, weekdayOf } from '../lib/due'
 import { useAction } from './ui'
 
 interface Plan {
@@ -91,12 +91,13 @@ export function AssignCalendar({ cls }: { cls: ClassRoom }) {
 
   const dueOf = (id: string) => (preview ? (preview[id] ?? '') : planOf(id).due)
   const byDay = new Map<string, Lesson[]>()
+  // A weekend due date has no column on a Mon to Fri calendar: it sits on the Friday before, with a "Sat" / "Sun" tag.
+  const offGrid = (d: string) => !!d && isYmd(d) && !SCHOOL_DAYS.includes(weekdayOf(d))
+  const shownOn = (d: string) => (offGrid(d) ? addDays(d, weekdayOf(d) === 6 ? -1 : -2) : d)
   for (const l of ticked) {
-    const d = dueOf(l.id)
+    const d = shownOn(dueOf(l.id))
     if (d) byDay.set(d, [...(byDay.get(d) ?? []), l])
   }
-  // Due dates on a weekend never show on a Mon to Fri calendar: point them out in the list.
-  const offGrid = (d: string) => !!d && isYmd(d) && !SCHOOL_DAYS.includes(weekdayOf(d))
 
   const save = (all: Record<string, Plan>) =>
     run(async () => {
@@ -171,6 +172,7 @@ export function AssignCalendar({ cls }: { cls: ClassRoom }) {
     >
       <span aria-hidden="true">{l.icon}</span>
       <span className="cr-chip-t">{l.title}</span>
+      {offGrid(dueOf(l.id)) && <span className="cr-chip-wk">{weekdayOf(dueOf(l.id)) === 6 ? 'Sat' : 'Sun'}</span>}
     </button>
   )
 
@@ -264,7 +266,7 @@ export function AssignCalendar({ cls }: { cls: ClassRoom }) {
               </button>
             </div>
             <button className={`small${spreadOpen ? ' primary' : ' gold'}`} aria-expanded={spreadOpen} onClick={() => (setSpreadOpen(!spreadOpen), setPicked(null), !spreadOpen && goTo(start))}>
-              🪄 Spread
+              ✨ Spread
             </button>
           </div>
 

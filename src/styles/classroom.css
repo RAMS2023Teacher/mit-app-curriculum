@@ -280,6 +280,15 @@ button.cr-chip:active:not(:disabled) {
   white-space: nowrap;
   min-width: 0;
 }
+.cr-chip-wk {
+  flex: none;
+  font-size: 0.66rem;
+  font-weight: 900;
+  background: var(--gold);
+  color: #1b2350;
+  border-radius: 999px;
+  padding: 0 5px;
+}
 button.cr-chip.picked {
   background: var(--gold);
   color: #1b2350;
@@ -806,5 +815,18 @@ a.cr-mine-item.soon {
   }
   .cr-mine-icon {
     font-size: 1.35rem;
+  }
+}
+@media (max-width: 520px) {
+  .cr-lesson {
+    flex-wrap: wrap;
+  }
+  .cr-lesson-name {
+    flex-basis: 100%;
+  }
+  .cr-lesson-date {
+    flex-direction: row;
+    align-items: center;
+    margin-left: 30px;
   }
 }

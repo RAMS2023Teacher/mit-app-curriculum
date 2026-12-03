@@ -200,6 +200,7 @@ export function buy(p, item, m, now) {
   if (have < price) fail('You need ' + (price - have) + ' more XP to buy that.')
   p.spent += price
   if (item.indexOf('part:') === 0) p.owned[item] = now
+  if (p.goal === item) delete p.goal
   else p.powerups[item.slice(8)] = (p.powerups[item.slice(8)] || 0) + 1
   p.shopLog.unshift({ at: now, item: item, price: price, label: label })
   if (p.shopLog.length > 30) p.shopLog.length = 30
