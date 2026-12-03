@@ -5,7 +5,7 @@ import type { Branch, TreeNode } from '../types'
  *
  *            core-hello
  *            core-events ── side-design (optional)
- *            core-variables
+ *  side-market (optional) ── core-variables
  *            core-conditionals ── side-debug (optional)
  *       ┌──────────┼──────────┐          ← Branch 1: first mini project
  *   mini-quiz  mini-sound  mini-convert
@@ -27,6 +27,7 @@ export const TREE: TreeNode[] = [
   { lessonId: 'core-events', col: 3, row: 1, prereqs: ['core-hello'], prereqMode: 'all' },
   { lessonId: 'side-design', col: 5, row: 1.5, prereqs: ['core-events'], prereqMode: 'all', optional: true },
   { lessonId: 'core-variables', col: 3, row: 2, prereqs: ['core-events'], prereqMode: 'all' },
+  { lessonId: 'side-market', col: 1, row: 2.3, prereqs: ['core-variables'], prereqMode: 'all', optional: true },
   { lessonId: 'core-conditionals', col: 3, row: 3, prereqs: ['core-variables'], prereqMode: 'all' },
   { lessonId: 'side-debug', col: 1, row: 3.5, prereqs: ['core-conditionals'], prereqMode: 'all', optional: true },
 

@@ -330,4 +330,190 @@ export const SIDE_LESSONS: Lesson[] = [
     teacherNotes:
       'Best right after Conditionals, when students have enough code to make interesting bugs. The three planted bugs are the most common ones in student projects all year: type mismatch, disabled or loose blocks, and missing screen updates. Do It requires a live Companion connection. The case report in the submission notes is the real assessment; look for evidence-based reasoning ("we used Do It and saw...") rather than guessing. The .aia checker cannot tell whether bugs were fixed, so test the app or read the blocks when you review.',
   },
+
+  // ---------------------------------------------------------------------------
+  {
+    id: 'side-market',
+    title: 'Know Your Customer',
+    subtitle: 'Side quest: find out who you build for',
+    icon: '🎯',
+    track: 'side',
+    concepts: ['Target market', 'Customer interviews', 'Surveys', 'Counting with variables'],
+    periods: 1,
+    xp: { quiz: 30, build: 70, bonus: 30 },
+    mission: 'Build a survey app that counts which feature your customers want most.',
+    bigQuestion: 'How do you find out what your customers really need?',
+    talk: 'Think of an app you stopped using. What did its makers not understand about you? Tell your partner one question they should have asked you first.',
+    project: {
+      name: 'Customer Survey',
+      description:
+        'A voting app for your target market. Customers tap one of three feature ideas, the app counts every vote, and a text box collects one wish.',
+    },
+    objectives: [
+      'Choose a target market and describe its customers',
+      'Interview two customers and write their problem in one sentence',
+      'Count votes with one variable for each feature idea',
+      'Use survey results to start your pitch card',
+    ],
+    intro:
+      'Investors ask one question first: **who is this for?** The group of people a company builds for is its **target market**. Good companies ask customers before they build. Today your company picks its market, interviews two customers, and builds a **survey** app that counts their votes.',
+    vocab: [
+      { term: 'Target market', icon: '🎯', def: 'The group of people your company builds for.' },
+      { term: 'Customer', icon: '🧑', def: 'A person who would use or buy your product.' },
+      { term: 'Survey', icon: '📋', def: 'The same question asked to many people, so you can count the answers.' },
+      { term: 'Feature', icon: '⭐', def: 'One thing your app can do for its user.' },
+    ],
+    steps: [
+      {
+        title: 'Pick your target market',
+        short: 'Open the **Pitch Day** page and pick the one market your company will build for.',
+        body:
+          'Click **Pitch Day** in the menu at the top. Under **Our market** you see eight markets, such as Students, Pet owners and Local shops. Click one to read who the customers are and what they need.\n\nAgree with your partner on ONE market. Choose people you can talk to this week. Your company can add a second market later.',
+        check: 'Done when your market shows under Our market on the Pitch Day page.',
+        frames: ['Our target market is ___ because ___.'],
+        stuck: [
+          'No Pitch Day link in the menu? Ask your teacher, and choose your market on paper for today.',
+          'Cannot agree? Each partner names one market. Pick the one with more customers in this room.',
+        ],
+      },
+      {
+        title: 'Interview two customers',
+        short: 'Interview two classmates who fit your market. Ask each one three questions and write down their words.',
+        body:
+          'Your market card on the Pitch Day page lists three questions under **Ask them**. Use those, or write your own. Good questions ask about a real day, not about your app.\n\nNo real customer in the room? A classmate can pretend. Tell them who they are, such as "You own two dogs."\n\nListen more than you talk. Write the exact words they say.',
+        check: 'Done when you have notes from two customers, with three answers each.',
+        frames: ['Customer 1 said: "___".', 'Customer 2 said: "___".', 'Both customers have trouble with ___.'],
+        stuck: [
+          'Short answers? Ask "Can you tell me about the last time that happened?"',
+          'Do not ask "Would you use our app?" People say yes to be kind.',
+        ],
+      },
+      {
+        title: 'Write the problem',
+        short: 'Write the problem your customers have in one sentence. Then list three feature ideas that could help.',
+        body:
+          'Read your notes with your partner. Find one thing that **both** customers said was hard. That is the **problem**. Write it in one sentence. Do not name your app in it.\n\nThen list three **features**. A feature is one thing an app could do about the problem. Give each feature a short name, one or two words long.',
+        check: 'Done when you have one problem sentence and three feature names on paper.',
+        frames: ['Right now ___ is hard because ___.', 'Feature A: ___. Feature B: ___. Feature C: ___.'],
+      },
+      {
+        title: 'Design the survey app',
+        editor: 'designer',
+        short: 'Start a project named `CustomerSurvey`. Add a question label, three vote buttons, three count labels and a wish box.',
+        body:
+          'Add these parts:\n\n- A Label `QuestionLabel` (Text `Which would help you most?`, FontSize `22`)\n- Buttons `FeatureAButton`, `FeatureBButton`, `FeatureCButton` (Width **Fill parent**, Text is your feature name)\n- Labels `ALabel`, `BLabel`, `CLabel` (Text is the feature name and `: 0`)\n- A TextBox `WishBox` (Hint `One thing you wish an app did`)\n- A Button `WishButton` (Text `Send`) and a Label `WishLabel`',
+        check: 'Test now: your phone shows the question, three wide buttons and three labels that end in 0.',
+        stuck: ['Rename each part right after you add it. Names like Button3 are hard to find in Blocks.'],
+      },
+      {
+        title: 'Count the votes',
+        editor: 'blocks',
+        short: 'Make one variable for each feature. Then build three Click handlers that each add 1 and show the count.',
+        body:
+          'Each feature needs its own counter, so make three global variables that start at `0`.\n\nThe handler for button A is shown in full. It uses "Reminders" as the feature name. Use your own feature names.\n\n**Fill the blanks** for button B. Then build the handler for button C with no picture. It follows the same pattern.',
+        blocks: [
+          'initialize global votesA to: 0',
+          'initialize global votesB to: 0',
+          'initialize global votesC to: 0',
+          'when FeatureAButton.Click do',
+          '  set global votesA to: (get global votesA) + 1',
+          '  set ALabel.Text to: join("Reminders: ", get global votesA)',
+          'when FeatureBButton.Click do',
+          '  set global votesB to: (get global ___) + 1',
+          '  set ___.Text to: join("Checklist: ", get global votesB)',
+        ],
+        check: 'Test now: tap A twice and C once. A shows 2, B shows 0 and C shows 1.',
+        stuck: [
+          'Tapping B changes the count for A? Check which variable and which label the B handler uses.',
+          'A label never changes? Each handler needs its own set Label.Text block.',
+        ],
+      },
+      {
+        title: 'Collect one wish (words only)',
+        editor: 'blocks',
+        short: 'Build the `WishButton` handler with no picture: show the typed wish in `WishLabel`, then empty the box.',
+        body:
+          'When **WishButton** is clicked, do two things in this order:\n\n1. Set `WishLabel.Text` to a **join** of `"Last wish: "` and `WishBox.Text`.\n2. Set `WishBox.Text` to an empty text block, so the next customer starts with a clean box.\n\nYou read `TextBox.Text` the same way in Talk To Me.',
+        check: 'Test now: type a wish and tap Send. The wish shows in the label and the box is empty.',
+        stuck: ['The label is empty too? The order matters. Set the label first, then empty the box.'],
+      },
+      {
+        title: 'Run your survey',
+        editor: 'phone',
+        short: 'Ask five or more classmates to vote on your phone. Then write down the three counts and the best wish.',
+        body:
+          'Read your problem sentence to each customer. Then hand over the phone and let them tap ONE feature. Do not tell them which one you like.\n\nWrite the counts on paper before you close the app. A variable forgets its value when the app closes.\n\nThe feature with the most votes is what your customers want first.',
+        check: 'Done when five or more people have voted and the counts are on paper.',
+        frames: ['The winner was ___ with ___ votes.', 'One customer wished for ___.'],
+      },
+      {
+        title: 'Start your pitch card',
+        short: 'Fill in the first lines of your pitch card with what you learned. Then finish the Remix and submit.',
+        body:
+          'Open the **Pitch Day** page and find **Our pitch card**. Fill in **One line** and **The problem** with your customer and your problem sentence. Use the winning feature in **With funding**. Click **Save pitch**. You can change the card later.\n\nDo the **Remix**. Then export your `.aia` and upload it in Ship it. Put your survey counts in the note box.',
+        check: 'Done when your pitch card shows One line and The problem, and your counts are in the note box.',
+        frames: ['People who ___ need ___.', 'Right now ___ is hard because ___.', 'With funding we will build ___ first.'],
+      },
+    ],
+    remix: {
+      title: 'Remix: Total and reset',
+      spec: 'Add a variable `total` that counts every vote from all three buttons. Show "Total votes: N" in a new label. Then add a Reset button that sets all four variables and all four labels back to their starting values.',
+      hints: [
+        'Each of the three Click handlers needs one more set block that adds 1 to total, and one more set block for the new label.',
+        'Reset is like Reset in Tap Tycoon: set each variable to 0, then set each label.',
+      ],
+    },
+    challenge: {
+      title: 'Bonus: A second market',
+      body:
+        'Companies grow when they reach new customers. Pick a second market your company could add later. Interview one person from it. Then add a second question to your app, with two new buttons and two new counters. In your notes, say which market liked your idea more and how you know.',
+    },
+    quiz: [
+      {
+        q: 'What is a target market?',
+        options: ['Everyone who owns a phone', 'The group of people a company builds for', 'The store where apps are sold', 'The price of an app'],
+        answer: 1,
+        explain: 'A company cannot build for everyone. It picks one group of customers and learns what they need.',
+      },
+      {
+        q: 'votesA is 2 and votesB is 5. A customer taps FeatureAButton twice and FeatureBButton once. Feature A is named Reminders. What does ALabel show?',
+        options: ['Reminders: 2', 'Reminders: 3', 'Reminders: 8', 'Reminders: 4'],
+        answer: 3,
+        explain: '2 + 1 + 1 = 4. The tap on button B only changes votesB.',
+      },
+      {
+        q: 'A survey app has only one variable, votes. All three feature buttons add 1 to it. What is the problem?',
+        options: [
+          'You know how many people voted, but not which feature they chose',
+          'The app will not open',
+          'A variable can only count to 3',
+          'Nothing. One variable is enough',
+        ],
+        answer: 0,
+        explain: 'One box holds one number. To count three things, you need three variables.',
+      },
+      {
+        q: 'Two pet owners say they forget if the dog was fed. One also likes purple. Which is the best problem sentence?',
+        options: ['Pet owners want a purple app.', 'Everyone needs our app.', 'Pet owners forget if the dog was already fed.'],
+        answer: 2,
+        explain: 'A good problem sentence names the customer and the thing that is hard for them. Both customers said it.',
+      },
+    ],
+    reflect: [
+      { q: 'What did a customer say or choose that surprised you?', frame: 'I was surprised that …' },
+      { q: 'Where could a company in real life ask its customers before it builds something?', frame: 'A company that makes ___ could ask its customers …' },
+    ],
+    checks: [
+      { kind: 'component', type: 'Button', label: 'Has 3 vote Buttons and a Send Button', min: 4 },
+      { kind: 'component', type: 'Label', label: 'Has a question, 3 count Labels and a wish Label', min: 5 },
+      { kind: 'component', type: 'TextBox', label: 'Has a TextBox for the wish' },
+      { kind: 'block', type: 'global_declaration', label: 'Creates a variable for each feature', min: 3 },
+      { kind: 'block', type: 'lexical_variable_set', label: 'Adds to a variable in each vote handler', min: 3 },
+      { kind: 'block', type: 'math_add', label: 'Uses the + math block' },
+      { kind: 'block', type: 'text_join', label: 'Uses join to show each count' },
+      { kind: 'event', component: 'Button', event: 'Click', label: 'Uses Button.Click' },
+    ],
+    teacherNotes:
+      'Open after Variables. It uses only Buttons, Labels, a TextBox, global variables, + and join, so there is no if block: the app counts votes but cannot name the winner, and students read the counts themselves. One period is tight. Give the interviews and the problem sentence about 15 minutes with a timer, then move everyone to the build; slower companies can finish the pitch card next class. The market choice and the pitch card are saved on the Pitch Day page, so that page must be turned on for the class. Students can change both later, and the Pitch Day lesson at the end of the course builds the full pitch on top of these first lines. Role-played customers are fine today; real customer testing comes in the capstone and on Pitch Day. The .aia checker cannot see the interviews or the pitch card, so look at the notes and the card when you review.',
+  },
 ]

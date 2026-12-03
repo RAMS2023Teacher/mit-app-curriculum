@@ -1,1 +1,406 @@
-/* shop */
+/* Shop on the Me page (prefix shop-) and the NameCard component (prefix namecard). */
+
+/* ---------- name on a title card ---------- */
+.namecard {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 14px 5px;
+  border-radius: 12px;
+  border: 2px solid #1b2350;
+  line-height: 1.15;
+  text-align: center;
+  vertical-align: middle;
+}
+.namecard-name {
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.namecard-title {
+  font-weight: 900;
+  font-size: 0.7em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.namecard-sm {
+  font-size: 0.85rem;
+}
+.namecard-sm.namecard {
+  padding: 3px 9px 4px;
+  border-radius: 10px;
+}
+.namecard-md {
+  font-size: 1.3rem;
+}
+.namecard-md .namecard-name,
+.namecard-plain.namecard-md {
+  font-family: var(--display);
+  font-weight: 400;
+}
+.namecard-plain {
+  font-weight: 900;
+}
+/* Earned: navy and gold. */
+.namecard-earned {
+  background: linear-gradient(180deg, #2c3878, #1b2350);
+  border-color: #ffc928;
+  color: #fff;
+  box-shadow: 0 3px 0 #c27c00;
+}
+.namecard-earned .namecard-title {
+  color: #ffd75e;
+}
+/* Silly: bright and a bit crooked (the colour comes from the component). */
+.namecard-silly {
+  color: #1b2350;
+  box-shadow: 0 3px 0 #1b2350;
+  transform: rotate(-2deg);
+}
+/* Arcade: neon. */
+.namecard-arcade {
+  background: #140b2e;
+  border-color: #4be3ff;
+  color: #fff;
+  box-shadow:
+    0 0 0 2px #140b2e,
+    0 0 10px #4be3ff;
+}
+.namecard-arcade .namecard-title {
+  color: #ff7be5;
+  text-shadow: 0 0 6px #ff4fd8;
+}
+
+/* ---------- profile card ---------- */
+.shop-big {
+  position: relative;
+  display: inline-block;
+}
+.shop-trying-tag {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+  z-index: 1;
+  white-space: nowrap;
+  background: #ff5aa0;
+  color: #fff;
+  border: 3px solid var(--outline);
+  border-radius: 999px;
+  padding: 1px 12px;
+  font-family: var(--display);
+  box-shadow: 0 3px 0 var(--outline);
+}
+.shop-big.trying svg {
+  outline: 4px dashed #ff5aa0;
+  outline-offset: 3px;
+  border-radius: 36px;
+}
+.shop-name {
+  margin: 10px 0 10px;
+  min-height: 2.6rem;
+}
+.shop-goal {
+  position: relative;
+  margin-top: 14px;
+  padding: 10px;
+  text-align: left;
+  border: 3px solid var(--outline);
+  border-radius: 16px;
+  background: var(--panel-2);
+  box-shadow: 0 3px 0 var(--outline);
+}
+.shop-goal-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding-right: 34px;
+  min-width: 0;
+}
+.shop-goal-top strong {
+  display: block;
+  line-height: 1.15;
+}
+.shop-goal-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 8px;
+  font-size: 0.85rem;
+  min-width: 30px;
+  justify-content: center;
+}
+.shop-goal .xpbar > span {
+  color: #fff;
+}
+.shop-goal-foot {
+  margin-top: 6px;
+  font-weight: 900;
+  text-align: center;
+}
+.shop-goal-foot button {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ---------- slot tabs and filters ---------- */
+.shop-slots {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.shop-slots button {
+  position: relative;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 2px 5px;
+  font-size: 0.8rem;
+  justify-content: center;
+  border-width: 2px;
+  min-width: 0;
+}
+.shop-slots button .ico {
+  font-size: 1.45rem;
+  line-height: 1.1;
+}
+.shop-slots button[aria-pressed='true'] {
+  --b: #4b86ff;
+  --b2: var(--brand);
+  --fg: #fff;
+  text-shadow: 0 2px 0 var(--brand-edge);
+}
+.shop-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.shop-filters button {
+  font-family: var(--body);
+  font-weight: 900;
+  font-size: 0.85rem;
+  padding: 4px 12px;
+  border-width: 2px;
+  border-radius: 999px;
+  box-shadow: 0 2px 0 var(--outline);
+}
+.shop-filters button[aria-pressed='true'] {
+  --b: #ffe066;
+  --b2: var(--gold);
+  --fg: #1b2350;
+}
+.shop-filters .n {
+  opacity: 0.65;
+  font-size: 0.75rem;
+}
+.shop-dot {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  z-index: 1;
+  background: var(--bad);
+  color: #fff;
+  border: 2px solid var(--outline);
+  border-radius: 999px;
+  padding: 0 6px;
+  font: 900 0.65rem/1.5 var(--body);
+  text-shadow: none;
+  letter-spacing: 0;
+}
+@keyframes shop-pop {
+  50% {
+    transform: scale(1.15);
+  }
+}
+.shop-dot {
+  animation: shop-pop 1.2s ease-in-out infinite;
+}
+
+/* ---------- item tiles ---------- */
+.shop-panel {
+  padding: 14px;
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+}
+.shop-grid.cards {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.shop-tile {
+  --rc: #9aa6c8;
+  position: relative;
+  justify-content: flex-start;
+  min-width: 0;
+}
+.shop-tile.r-rare {
+  --rc: #2f8bff;
+}
+.shop-tile.r-epic {
+  --rc: #a45cf0;
+}
+.shop-tile.r-legendary {
+  --rc: #f2ab00;
+}
+.shop-pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--rc);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
+}
+.shop-tile.r-legendary .shop-pic {
+  background: linear-gradient(120deg, #f2ab00 20%, #fff3b0 45%, #f2ab00 70%);
+  background-size: 250% 100%;
+  animation: shop-shine 2.6s linear infinite;
+}
+@keyframes shop-shine {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -130% 0;
+  }
+}
+.shop-pic svg {
+  border-radius: 12px;
+}
+.shop-grid.cards .shop-pic {
+  align-self: stretch;
+  min-height: 62px;
+  padding: 8px 6px;
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 3px var(--rc);
+  animation: none;
+}
+.shop-stars {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  background: var(--rc);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 5px;
+  font-size: 0.55rem;
+  line-height: 1.5;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  text-shadow: none;
+}
+.shop-tile.r-legendary .shop-stars {
+  color: #1b2350;
+}
+.shop-tile .part-name {
+  margin-top: 5px;
+}
+.shop-tile .part-rule {
+  font-weight: 900;
+}
+.shop-tile .part-rule.can {
+  color: var(--good);
+}
+.shop-tile.on {
+  outline: 3px solid var(--gold-edge);
+  outline-offset: 1px;
+}
+.shop-tile.trying {
+  outline: 4px dashed #ff5aa0;
+  outline-offset: 1px;
+}
+.shop-tile.locked .namecard {
+  filter: grayscale(0.9);
+  opacity: 0.6;
+}
+.shop-empty {
+  text-align: center;
+  padding: 18px 0 8px;
+  font-weight: 800;
+}
+
+/* ---------- try-on bar ---------- */
+.shop-bar {
+  position: sticky;
+  bottom: 10px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 3px solid var(--outline);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.shop-bar-what {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 180px;
+  min-width: 0;
+  line-height: 1.2;
+}
+.shop-bar-what .k {
+  font-size: 0.75rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d4307f;
+}
+.shop-bar-what strong {
+  display: block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.15rem;
+}
+.shop-bar-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 520px) {
+  .shop-slots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .shop-panel {
+    padding: 10px;
+  }
+  .shop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .shop-grid.cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shop-bar-acts {
+    flex: 1 1 100%;
+  }
+  .shop-bar-acts > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+html[data-theme='dark'] .shop-bar-what .k {
+  color: #ff8cc4;
+}
+html[data-theme='dark'] .shop-tile.on {
+  outline-color: var(--gold);
+}
+html.mo-less :is(.shop-dot, .shop-tile.r-legendary .shop-pic) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-dot,
+  .shop-tile.r-legendary .shop-pic {
+    animation: none;
+  }
+}

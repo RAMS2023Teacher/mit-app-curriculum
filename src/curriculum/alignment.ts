@@ -29,6 +29,11 @@ export const ALIGNMENT: Record<string, Alignment[]> = {
     { code: '6-8.CT.c.2', how: 'The "numbers vs. text" experiment shows how the app stores and handles different data types.' },
     { code: '6-8.CT.d.3', how: 'Builds the Tap Tycoon clicker game in pairs.' },
   ],
+  'side-market': [
+    { code: '6-8.CT.c.5', how: 'Builds a survey app on a phone, collects votes from classmates and reports the counts.' },
+    { code: '6-8.DTC.c.4', how: 'Answers a research question (what do our customers need?) and writes the result on the pitch card.' },
+    { code: '6-8.CT.d.4', how: 'Uses one counter variable per feature, with expressions that add 1.' },
+  ],
   'core-conditionals': [
     { code: '6-8.CT.b.1', how: 'Designs a solution with if / else if / else.' },
     { code: '6-8.CT.b.2', how: 'Play-tests guesses and predicts "too high" or "too low" for each input.' },
