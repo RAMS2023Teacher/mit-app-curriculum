@@ -58,6 +58,9 @@ export interface Backend {
   /** Approved builds for every company in the class (drives XP, tree and leaderboard). */
   watchApprovals(classId: string, cb: (a: Approval[]) => void): Unsub
 
+  /** Translate page text (Google Apps Script version only). Returns one translation per input, in order. */
+  translate?: (lang: string, texts: string[]) => Promise<string[]>
+
   /** ✋ Help requests and idle markers (not in the Firebase version). */
   help?: HelpApi
 

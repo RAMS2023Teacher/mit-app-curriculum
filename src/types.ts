@@ -21,6 +21,11 @@ export interface NewBlock {
 export interface LessonStep {
   title: string
   body: string
+  /**
+   * The ONE thing to do, shown big: at most 26 words, starts with an action, no emoji (it is read aloud).
+   * `body` is the detail folded under "Why? / How?".
+   */
+  short?: string
   /** Blocks. Write ___ for an empty slot the student must fill in themselves. */
   blocks?: string[]
   /** Optional: which App Inventor screen the student should be on. */
@@ -74,18 +79,26 @@ export interface Lesson {
   project: { name: string; description: string }
   objectives: string[]
   intro: string
-  vocab: { term: string; def: string }[]
+  vocab: { term: string; def: string; icon?: string }[]
   steps: LessonStep[]
   challenge: { title: string; body: string }
   quiz: QuizQuestion[]
   checks: AiaCheck[]
   teacherNotes: string
+  /** What the student does, as a command: at most 14 words, no emoji. Read aloud. */
+  mission?: string
+  /** The lesson's big question: at most 15 words, ends with "?". Shown on the Class Screen too. */
+  bigQuestion?: string
+  /** Partner talk question on the Mission stage: at most 40 words. */
+  talk?: string
+  /** Reflection on the Ship it stage. One must ask about somewhere outside this lesson (transfer). */
+  reflect?: { q: string; frame: string }[]
   /** Required "you do" task at the end of the build: a new feature described in words only. */
   remix?: { title: string; spec: string; hints: string[] }
   /** "If your device can't…" fallbacks shown to students. */
   devices?: { need: string; fallback: string }[]
   /** Capstone idea cards that are doable with what this path taught. */
-  ideas?: { title: string; pitch: string; uses: string[]; stretch: string }[]
+  ideas?: { title: string; pitch: string; uses: string[]; stretch: string; markets?: string[] }[]
   /** Every student submits their own build (Solo Challenge). */
   individual?: boolean
 }
