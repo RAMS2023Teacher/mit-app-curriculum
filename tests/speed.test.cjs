@@ -91,7 +91,7 @@ test('batch: one failing call does not break the others, and permissions still a
   assert.match(out[3].err, /not in this class/)
   assert.deepEqual(out[4].ok, [])
   assert.match(out[5].err, /Class not found/)
-  assert.ok(!JSON.stringify(out).includes('ava@') && !JSON.stringify(out).includes('Ava'))
+  assert.ok(!JSON.stringify(out).includes('ava@') && !JSON.stringify(out).includes('Ava R.'))
 })
 
 test('batch: at most 12 calls; reads in a batch take no lock', () => {

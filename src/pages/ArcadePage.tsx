@@ -178,7 +178,7 @@ export function ArcadePage() {
                 {Object.entries(view.stats ?? {})
                   .slice(0, 4)
                   .map(([k, v]) => (
-                    <span key={k} className="chip">
+                    <span key={k} className="chip arc-stat">
                       {k} {num(Math.round(v))}
                     </span>
                   ))}
@@ -304,11 +304,18 @@ function Race({ game, run, player, onDone }: { game: ArcadeGame; run: Run; playe
   useEffect(() => {
     let gone = false
     let stop = () => {}
+    // The top bar stays on screen: size the canvas to the room under it, and bring the race into view.
+    const wrap = ref.current?.closest<HTMLElement>('.arc-racing') ?? null
+    const fit = () => wrap?.style.setProperty('--arc-top', `${Math.round(document.querySelector('.topbar')?.getBoundingClientRect().height ?? 0)}px`)
+    fit()
+    window.addEventListener('resize', fit)
     const test = backend.mode === 'demo' ? Number((window as unknown as { __ARCADE_TEST_SECONDS?: number }).__ARCADE_TEST_SECONDS) : 0
     void buddyImage(start.current.avatar, 128).then((buddy) => {
       const canvas = ref.current
       if (gone || !canvas) return
       canvas.focus({ preventScroll: true })
+      fit()
+      wrap?.scrollIntoView({ block: 'start' })
       const g = game.play(canvas, {
         buddy,
         seconds: test > 0 ? test : run.seconds,
@@ -330,6 +337,7 @@ function Race({ game, run, player, onDone }: { game: ArcadeGame; run: Run; playe
     window.addEventListener('keydown', keys, { capture: true })
     return () => {
       gone = true
+      window.removeEventListener('resize', fit)
       window.removeEventListener('keydown', keys, { capture: true })
       stop()
     }

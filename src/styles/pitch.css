@@ -394,9 +394,6 @@ html[data-theme='dark'] .pt-count.low {
   box-shadow: var(--chunk);
   background: linear-gradient(180deg, #ffe066, var(--gold));
   color: #1b2350;
-  position: sticky;
-  top: 8px;
-  z-index: 5;
 }
 .pt-invest.shark .pt-wallet {
   background: linear-gradient(180deg, #a8d8ff, #5fb2ff);

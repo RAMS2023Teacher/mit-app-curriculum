@@ -25,10 +25,27 @@ function plainCircle(size: number): string {
   )
 }
 
-/** The Buddy as an SVG string that works alone (Buddy uses only inline colours, so nothing else is needed). */
-export async function buddySvg(avatar: Record<string, string>, size = 128): Promise<string> {
+/**
+ * The Buddy as an SVG string that works alone. Buddy.tsx uses only inline colours and its own gradients
+ * (no CSS classes or variables), so nothing has to be copied in.
+ * `background: false` leaves out the square backdrop, so the Buddy sits cleanly on a game scene.
+ */
+export async function buddySvg(avatar: Record<string, string>, size = 128, background = false): Promise<string> {
   const { renderToStaticMarkup } = await import('react-dom/server')
   let svg = renderToStaticMarkup(createElement(Buddy, { avatar, size }))
+  if (!background) {
+    try {
+      const doc = new DOMParser().parseFromString(svg.replace(/^<svg/, `<svg xmlns="${XMLNS}"`), 'image/svg+xml')
+      // The backdrop is the first thing drawn after <defs>.
+      const back = doc.documentElement.querySelector('defs')?.nextElementSibling
+      if (back && !doc.querySelector('parsererror')) {
+        back.remove()
+        svg = new XMLSerializer().serializeToString(doc.documentElement)
+      }
+    } catch {
+      /* keep the backdrop */
+    }
+  }
   // A standalone SVG image needs the namespace; React leaves it out for inline SVG.
   if (!/^<svg[^>]*\sxmlns=/.test(svg)) svg = svg.replace(/^<svg/, `<svg xmlns="${XMLNS}"`)
   // Make sure the size is explicit (some browsers draw a size-less SVG image as 0×0 on canvas).
@@ -37,9 +54,9 @@ export async function buddySvg(avatar: Record<string, string>, size = 128): Prom
 }
 
 /** Draw the Buddy and give it back as a loaded image, ready for ctx.drawImage. */
-export async function buddyImage(avatar: Record<string, string>, size = 128): Promise<HTMLImageElement> {
+export async function buddyImage(avatar: Record<string, string>, size = 128, background = false): Promise<HTMLImageElement> {
   try {
-    return await load(dataUrl(await buddySvg(avatar, size)), size)
+    return await load(dataUrl(await buddySvg(avatar, size, background)), size)
   } catch {
     try {
       return await load(dataUrl(plainCircle(size)), size)

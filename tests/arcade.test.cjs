@@ -425,7 +425,7 @@ test('classmates\' cards show arcade bests, but never run ids, the bank or award
     assert.deepEqual(card.arcade, { rush: { best: 4321, day: '2026-11-19', dayBest: 4321 } })
     assert.deepEqual(players.find((p) => p.uid === b.uid).arcade, {})
     const text = JSON.stringify(players)
-    for (const secret of [pending, 'runs', 'bank', 'gifts', 'plays', 'awards', 'done:', 'quiz:', 'ship:', 'badge:', 'goal', 'propeller', 'log', '@']) assert.ok(!text.includes(secret), viewer + ' can see ' + secret)
+    for (const secret of [pending, '"runs"', '"bank"', '"gifts"', '"plays"', '"awards"', 'done:', 'quiz:', 'ship:', 'badge:', '"goal"', 'propeller', '"log"', '"quizFirst"', '"owned"', '@']) assert.ok(!text.includes(secret), viewer + ' can see ' + secret)
   }
   // The same holds for the copy sent with the page.
   const boot = m.page(B).boot

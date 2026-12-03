@@ -404,3 +404,18 @@ html.mo-less :is(.shop-dot, .shop-tile.r-legendary .shop-pic) {
     animation: none;
   }
 }
+/* Demo mode has its own bar at the bottom: sit above it. */
+body:has(.demo-bar) .shop-bar {
+  bottom: 68px;
+}
+.shop-grid.cards .part-rule {
+  margin-top: 9px;
+}
+html[data-theme='dark'] .shop-tile.locked {
+  --b: #2a3058;
+  --b2: #232848;
+  --fg: #aab3d6;
+}
+html[data-theme='dark'] .shop-tile.locked .part-rule {
+  color: #aab3d6;
+}

@@ -1703,6 +1703,24 @@ var API_ = {
       var r = doc.rounds[rid]
       assert_(r && r.status === 'open', 'That funding round is not open.')
       var companies = fresh.list('companies/' + cid + '/')
+      // Add up every saved investment again. The running totals on the round are only for showing during the
+      // round: if a save failed half-way they can be off, and the results must never be.
+      var investors = {}
+      r.totals = {}
+      r.backers = {}
+      r.shark = {}
+      fresh.names().forEach(function (n) {
+        var p = n.split('/')
+        if (p[0] !== 'invest' || p[1] !== cid || p[2] !== rid) return
+        var alloc = (fresh.get(n) || {}).alloc || {}
+        for (var coid in alloc) {
+          if (!(alloc[coid] > 0)) continue
+          r.totals[coid] = (r.totals[coid] || 0) + alloc[coid]
+          r.backers[coid] = (r.backers[coid] || 0) + 1
+          if (p[3] === 'shark') r.shark[coid] = alloc[coid]
+        }
+        if (p[3] !== 'shark') investors[p[3]] = alloc
+      })
       var top = 0
       var sharkTop = 0
       companies.forEach(function (c) {
@@ -1733,11 +1751,8 @@ var API_ = {
         if (tags.indexOf('shark') !== -1) c.memberIds.forEach(function (u) { gift(u, 'shark') })
       })
       // Students who backed the top-funded company spotted a winner.
-      fresh.names().forEach(function (n) {
-        var p = n.split('/')
-        if (p[0] !== 'invest' || p[1] !== cid || p[2] !== rid || p[3] === 'shark') return
-        var rec = fresh.get(n)
-        for (var coid in rec.alloc) if (winners[coid] && rec.alloc[coid] > 0) return gift(p[3], 'investor')
+      Object.keys(investors).forEach(function (uid) {
+        for (var coid in investors[uid]) if (winners[coid] && investors[uid][coid] > 0) return gift(uid, 'investor')
       })
       r.status = 'closed'
       r.closedAt = Date.now()

@@ -281,8 +281,13 @@ button.arc-big,
 
 /* Race */
 .arc-racing {
-  padding-top: 14px;
-  padding-bottom: 24px;
+  padding-top: 10px;
+  padding-bottom: 16px;
+  --arc-top: 0px;
+  scroll-margin-top: var(--arc-top);
+  /* Tall enough that the race can always be scrolled up to just under the top bar. */
+  min-height: calc(100vh - var(--arc-top));
+  min-height: calc(100dvh - var(--arc-top));
 }
 .arc-racebar {
   margin-bottom: 10px;
@@ -297,8 +302,8 @@ button.arc-big,
 }
 .arc-canvas {
   display: block;
-  width: min(100%, calc((100vh - 170px) * 16 / 9));
-  width: min(100%, calc((100dvh - 170px) * 16 / 9));
+  width: min(100%, calc((100vh - var(--arc-top) - 96px) * 16 / 9));
+  width: min(100%, calc((100dvh - var(--arc-top) - 96px) * 16 / 9));
   min-width: min(100%, 320px);
   height: auto;
   aspect-ratio: 16 / 9;
@@ -354,6 +359,8 @@ button.arc-big,
 }
 .arc-result-chips .chip {
   font-size: 0.9rem;
+}
+.arc-stat {
   text-transform: capitalize;
 }
 .arc-won {
