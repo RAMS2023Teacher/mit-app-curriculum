@@ -128,10 +128,11 @@ Until you do, the new page still works, but new features show "This needs the ne
 
 ## The arcade
 
-- Students bank 5 minutes of play time for every finished lesson (up to 15 minutes), and spend it on short races in
-  the **Arcade**. High scores win avatar parts that cannot be bought.
-- You can **open the arcade** for everyone for a set time, close it, or give everyone 5 minutes, from the class page
-  or the Class Screen's Edit panel.
+- Students bank 5 minutes of play time for every finished lesson (up to 15 minutes). High scores win avatar parts
+  that cannot be bought.
+- **You decide when.** Nobody can race until you **open the arcade** (10 or 30 minutes) from the class page or the
+  Class Screen's Edit panel. While it is open, each race uses the student's own banked time. You can close it early,
+  or give everyone 5 more minutes as a reward.
 - The server keeps the clock and refuses scores that are too high or races that end too early.
 
 ## Display settings
