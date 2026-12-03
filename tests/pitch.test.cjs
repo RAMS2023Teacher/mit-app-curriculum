@@ -527,3 +527,20 @@ test('investing does not rebuild the class summary; a snapshot during the round 
   for (const who of [A, B, C, D, T]) m.call(who, 'snapshot', cls.id)
   assert.equal(m.count.opens + m.count.nameReads + m.count.cellReads + m.count.spanReads, 0)
 })
+
+test('class screen settings are cleaned and clamped before they are saved; only the teacher can change them', () => {
+  const { m, cls, snap } = setup()
+  m.call(T, 'updateClass', cls.id, {
+    board: { goal: 'x'.repeat(500), question: 'Why?', answer: 'Because', timerEnd: 'soon', timerStart: 1800000000000, agenda: ['a', '', 'b', 'c', 'd'], lessonId: 'core-hello', questionDay: 'tomorrow', hide: { idle: 1 }, extra: '<script>' },
+  })
+  const b = snap(A).cls.board
+  assert.equal(b.goal.length, 200)
+  assert.equal(b.timerEnd, null)
+  assert.equal(b.timerStart, 1800000000000)
+  assert.deepEqual(b.agenda, ['a', 'b'])
+  assert.equal(b.questionDay, '')
+  assert.deepEqual(b.hide, { wins: false, experts: false, idle: true, helpNotes: false })
+  assert.equal(b.extra, undefined)
+  assert.throws(() => m.call(A, 'updateClass', cls.id, { board: { goal: 'hacked' } }))
+  assert.notEqual(snap(A).cls.board.goal, 'hacked')
+})

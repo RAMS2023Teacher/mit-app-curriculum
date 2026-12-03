@@ -1092,7 +1092,7 @@ var API_ = {
     var c = cls_(db, cid)
     if (patch.name != null) c.name = clean_(patch.name, 80)
     if (patch.settings) c.settings = patch.settings
-    if (patch.board) c.board = patch.board
+    if (patch.board) c.board = cleanBoard_(patch.board)
     db.set('classes/' + cid, c)
   },
 
@@ -2133,6 +2133,23 @@ function dueString_(d, t) {
   var two = function (n) { return (n < 10 ? '0' : '') + n }
   var local = new Date(Date.UTC(d.year, d.month - 1, d.day, (t && t.hours) || 0, (t && t.minutes) || 0))
   return local.getFullYear() + '-' + two(local.getMonth() + 1) + '-' + two(local.getDate())
+}
+
+/** The Class Screen's settings, with every field checked and clamped (it is shown to the whole room). */
+function cleanBoard_(b) {
+  var ms = function (v) { v = Number(v); return v > 0 && v < 4102444800000 ? Math.round(v) : null }
+  var hide = b.hide || {}
+  return {
+    goal: clean_(b.goal, 200),
+    question: clean_(b.question, 300),
+    answer: clean_(b.answer, 300),
+    timerEnd: ms(b.timerEnd),
+    timerStart: ms(b.timerStart),
+    agenda: (Array.isArray(b.agenda) ? b.agenda : []).slice(0, 3).map(function (x) { return clean_(x, 80) }).filter(String),
+    lessonId: clean_(b.lessonId, 40),
+    questionDay: /^\d{4}-\d{2}-\d{2}$/.test(String(b.questionDay || '')) ? b.questionDay : '',
+    hide: { wins: !!hide.wins, experts: !!hide.experts, idle: !!hide.idle, helpNotes: !!hide.helpNotes },
+  }
 }
 
 function classroomReady_(email) {

@@ -149,8 +149,18 @@ export interface ClassBoard {
   /** Custom question of the day. Empty = pick one automatically from the lessons. */
   question: string
   answer: string
-  /** When the work timer ends (ms since epoch), or null when no timer runs. */
+  /** When class ends (ms since epoch), or null. The one countdown on the Class Screen. */
   timerEnd: number | null
+  /** When the countdown was set (ms), for the "time left" bar. */
+  timerStart?: number | null
+  /** Up to 3 short "what to work on" lines shown under the mission. */
+  agenda?: string[]
+  /** Lesson the question and experts follow. Empty = the lesson most companies are on. */
+  lessonId?: string
+  /** Local day ('YYYY-MM-DD') the custom question was typed, so yesterday's question never lingers. */
+  questionDay?: string
+  /** Cards and markers the teacher turned off. */
+  hide?: { wins?: boolean; experts?: boolean; idle?: boolean; helpNotes?: boolean }
 }
 
 /** Link between an AppVenture class and a Google Classroom course. */

@@ -169,6 +169,14 @@ interface Snapshot {
   rounds?: FundingRound[]
 }
 
+/** Tells the page when the server cannot be reached ("appventure-online" event, detail = true/false). */
+let isOnline = true
+function online(ok: boolean) {
+  if (ok === isOnline) return
+  isOnline = ok
+  window.dispatchEvent(new CustomEvent('appventure-online', { detail: ok }))
+}
+
 /** A polled value shared by every subscriber. */
 class Polled<T> {
   private value: T | undefined
@@ -212,14 +220,21 @@ class Polled<T> {
       this.timer = setInterval(() => {
         if (document.visibilityState === 'visible') void this.refresh()
       }, this.every)
+      // Coming back to the tab: check right away instead of waiting for the next turn.
+      document.addEventListener('visibilitychange', this.onShow)
     }
     return () => {
       this.subs.delete(cb)
       if (this.subs.size === 0 && this.timer) {
         clearInterval(this.timer)
         this.timer = null
+        document.removeEventListener('visibilitychange', this.onShow)
       }
     }
+  }
+
+  private onShow = () => {
+    if (document.visibilityState === 'visible') void this.refresh()
   }
 
   refresh(): Promise<void> {
@@ -233,7 +248,13 @@ class Polled<T> {
           this.subs.forEach((cb) => cb(v))
         }
       })
-      .catch((e) => console.error(e))
+      .then(
+        () => online(true),
+        (e) => {
+          console.error(e)
+          online(false)
+        },
+      )
       .finally(() => {
         this.inflight = null
       })
