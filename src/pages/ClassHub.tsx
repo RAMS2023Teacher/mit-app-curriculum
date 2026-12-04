@@ -4,6 +4,7 @@ import { Loading } from '../components/ui'
 import { TeacherClass } from './TeacherClass'
 import { StudentDashboard } from './StudentDashboard'
 import { CompanySetup } from './CompanySetup'
+import { CheckBanner } from './CheckPage'
 
 export function ClassHub() {
   const { classId } = useParams()
@@ -12,6 +13,18 @@ export function ClassHub() {
   if (!data.cls) return <div className="page">Class not found. It may have been deleted.</div>
   if (data.isTeacher) return <TeacherClass data={data} />
   if (!data.myMember) return <div className="page">You are not a member of this class.</div>
-  if (!data.myCompany) return <CompanySetup cls={data.cls} />
-  return <StudentDashboard data={data} />
+  const banner = <CheckBanner classId={data.cls.id} open={data.cls.settings.diag} />
+  if (!data.myCompany)
+    return (
+      <>
+        <div className="page" style={{ paddingBottom: 0 }}>{banner}</div>
+        <CompanySetup cls={data.cls} />
+      </>
+    )
+  return (
+    <>
+      <div className="page" style={{ paddingBottom: 0 }}>{banner}</div>
+      <StudentDashboard data={data} />
+    </>
+  )
 }

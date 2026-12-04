@@ -556,3 +556,31 @@ test('builder setting and turned-in links are cleaned by the server', () => {
   const links = snap(T).submissions.map((s) => s.link).sort()
   assert.deepEqual(links, ['', 'https://appquest.mscodelab.org/s/UjRSWeCsK8moc7jNC4rAJoCL'])
 })
+
+test('Skill Check: one try each while open, cleaned answers, flat XP, teacher-only results and resets', () => {
+  const { m, cls, uid, player } = setup()
+  const open = (diag) => m.call(T, 'updateClass', cls.id, { settings: { maxCompanySize: 3, quizPassPercent: 70, diag } })
+  const NOT = /not open right now/
+  assert.throws(() => m.call(A, 'diagSubmit', cls.id, 'pre', { 'var-why': 1 }), NOT)
+  open({ pre: 'yes', post: true })
+  assert.throws(() => m.call(A, 'diagSubmit', cls.id, 'pre', { 'var-why': 1 }), NOT) // only a real true opens it
+  open({ pre: true })
+  assert.throws(() => m.call(A, 'diagSubmit', cls.id, 'post', { 'var-why': 1 }), NOT)
+  assert.throws(() => m.call(X, 'diagSubmit', cls.id, 'pre', { 'var-why': 1 }), /not in this class/)
+  assert.throws(() => m.call(A, 'diagSubmit', cls.id, 'pre', {}), /Answer the questions/)
+  const before = player(A).xp
+  const rec = m.call(A, 'diagSubmit', cls.id, 'pre', { 'var-why': 1, 'loop-total': -1, '<script>': 2, 'var-change': 99, 'list-item': 'x' })
+  assert.deepEqual(rec.pre.answers, { 'var-why': 1, 'loop-total': -1 })
+  assert.equal(player(A).xp, before + 40)
+  assert.throws(() => m.call(A, 'diagSubmit', cls.id, 'pre', { 'var-why': 0 }), /already finished/)
+  assert.deepEqual(m.call(A, 'diagMine', cls.id).pre.answers, { 'var-why': 1, 'loop-total': -1 })
+  assert.deepEqual(m.call(B, 'diagMine', cls.id), { uid: uid[B] })
+  assert.throws(() => m.call(A, 'diagAll', cls.id), /Only the teacher/)
+  assert.throws(() => m.call(T2, 'diagAll', cls.id), /Only the teacher/)
+  assert.throws(() => m.call(A, 'diagReset', cls.id, uid[A], 'pre'), /Only the teacher/)
+  assert.deepEqual(m.call(T, 'diagAll', cls.id).map((r) => r.uid), [uid[A]])
+  m.call(T, 'diagReset', cls.id, uid[A], 'pre')
+  assert.equal(m.call(A, 'diagMine', cls.id).pre, undefined)
+  m.call(A, 'diagSubmit', cls.id, 'pre', { 'var-why': 0 })
+  assert.equal(player(A).xp, before + 40) // a retake pays nothing more
+})

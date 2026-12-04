@@ -141,6 +141,8 @@ export interface ClassSettings {
   starters?: Record<string, string>
   /** Where students build: MIT App Inventor (default) or the teacher's AppQuest site. */
   builder?: { kind: 'appinventor' | 'appquest'; url?: string; classCode?: string }
+  /** 🧪 Skill Check: which of the two checks students can take right now. */
+  diag?: { pre?: boolean; post?: boolean }
   /** lessonId → the teacher's own XP values for that lesson (otherwise the lesson's defaults) */
   xp?: Record<string, Lesson['xp']>
 }
@@ -377,4 +379,15 @@ export interface HelpWhere {
   stage: string
   step?: number
   label: string
+}
+
+/** One finished 🧪 Skill Check. answers: question id → choice picked (-1 = "I don't know yet"). */
+export interface DiagAttempt {
+  at: number
+  answers: Record<string, number>
+}
+export interface DiagRecord {
+  uid: string
+  pre?: DiagAttempt
+  post?: DiagAttempt
 }

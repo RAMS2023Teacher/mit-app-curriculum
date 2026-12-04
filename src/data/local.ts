@@ -1,4 +1,5 @@
-import type { Approval, ClassRoom, Company, Member, Role, Submission, UserProfile } from '../types'
+import { DIAGNOSTIC } from '../curriculum/diagnostic'
+import type { DiagRecord, Approval, ClassRoom, Company, Member, Role, Submission, UserProfile } from '../types'
 import { DEFAULT_SETTINGS, approvalId, isBetter, makeCode, type Backend, type Unsub } from './backend'
 import { getLesson } from '../curriculum'
 import { addDays, nextClassDay, todayYmd } from '../lib/due'
@@ -21,13 +22,14 @@ interface DB {
   help: Record<string, Record<string, HelpRequest>>
   idle: Record<string, Record<string, number>>
   rounds: Record<string, Record<string, FundingRound>>
+  diag?: Record<string, Record<string, DiagRecord>>
   /** classId → roundId → uid (or 'shark') → companyId → dollars */
   invest: Record<string, Record<string, Record<string, Record<string, number>>>>
 }
 
 const KEY = 'appventure-demo-db'
 const SESSION_KEY = 'appventure-demo-user'
-const VERSION = 7
+const VERSION = 8
 
 const id = () => Math.random().toString(36).slice(2, 10)
 
@@ -429,6 +431,27 @@ export function createLocalBackend(): DemoBackend {
     async unassign(classId, lessonId) {
       delete db.classes[classId].assignments?.[lessonId]
       save()
+    },
+    diag: {
+      async mine(classId) {
+        return structuredClone(db.diag?.[classId]?.[me().uid] ?? { uid: me().uid })
+      },
+      async submit(classId, which, answers) {
+        if (!db.classes[classId]?.settings.diag?.[which]) throw new Error('That Skill Check is not open right now.')
+        const rec = (((db.diag ??= {})[classId] ??= {})[me().uid] ??= { uid: me().uid })
+        if (rec[which]) throw new Error('You already finished this Skill Check.')
+        rec[which] = { at: Date.now(), answers: { ...answers } }
+        applyEvent(playerOf(classId, me().uid), { t: 'check', which }, MANIFEST, { now: Date.now(), trusted: true })
+        save()
+        return structuredClone(rec)
+      },
+      async all(classId) {
+        return structuredClone(Object.values(db.diag?.[classId] ?? {}))
+      },
+      async reset(classId, uid, which) {
+        delete db.diag?.[classId]?.[uid]?.[which]
+        save()
+      },
     },
     pitch: {
       watchRounds(classId, cb) {
@@ -953,5 +976,26 @@ function seed(): DB {
     'core-conditionals': { due: iso(2), at: now - 10 * day },
     'core-loops': { due: iso(9), at: now - 3 * day },
   }
+  // 🧪 Skill Check: everyone took the pre check, most took the post check.
+  db.diag = { 'demo-class': {} }
+  db.classes['demo-class'].settings.diag = { pre: false, post: true }
+  let r = 7
+  const rnd = () => ((r = (r * 16807) % 2147483647) - 1) / 2147483646
+  const hard = new Set(['6-8.CT.b.5', '6-8.CT.d.2'])
+  Object.keys(db.members['demo-class']).forEach((uid, n) => {
+    const take = (chance: number): DiagRecord['pre'] => ({
+      at: now - 2 * day,
+      answers: Object.fromEntries(
+        DIAGNOSTIC.map((q) => {
+          const ok = rnd() < chance - (hard.has(q.standard) ? 0.4 : 0)
+          return [q.id, ok ? q.answer : rnd() < 0.3 ? -1 : (q.answer + 1 + Math.floor(rnd() * 2)) % q.choices.length]
+        }),
+      ),
+    })
+    const skill = 0.3 + rnd() * 0.3
+    const rec: DiagRecord = { uid, pre: take(skill) }
+    if (n % 4 !== 3 && uid !== 's-ava') rec.post = take(skill + 0.3)
+    db.diag!['demo-class'][uid] = rec
+  })
   return db
 }

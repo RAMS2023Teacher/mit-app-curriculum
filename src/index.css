@@ -2106,3 +2106,30 @@ button.ready-pop {
   border-radius: 14px;
   background: #fff;
 }
+
+/* 🧪 Skill Check and 📈 Growth */
+.check-page { max-width: 720px; }
+.check-page .center { text-align: center; }
+.check-emoji { font-size: 2rem; }
+.check-emoji.big { font-size: 4rem; line-height: 1.1; }
+.check-banner { display: flex; align-items: center; gap: 14px; border-color: var(--go-edge); }
+.check-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.check-bar { height: 12px; border-radius: 99px; background: #e4e8f5; border: 2px solid var(--outline); overflow: hidden; margin-bottom: 14px; }
+.check-bar div { height: 100%; background: var(--go); transition: width 0.25s; }
+.check-code { background: #1b2350; color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 0.95rem; white-space: pre-wrap; margin: 8px 0 12px; }
+.quiz-opt.picked { --b: #e3ecff; --b2: #cfdcff; border-color: var(--brand); outline: 3px solid var(--brand); }
+.quiz-opt.unsure .letter { background: #8a93b5; }
+.check-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 8px; text-align: left; margin-top: 10px; }
+.check-skill .chip { flex: none; white-space: nowrap; }
+.check-skill { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border: 2px solid var(--outline); border-radius: 12px; }
+.check-control { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border: 2px solid var(--outline); border-radius: 14px; }
+.check-key li { margin: 10px 0; }
+.key-right { font-weight: 900; color: var(--go-edge); }
+.growth .card { margin-bottom: 18px; }
+.growth .missed { padding: 10px 0; border-top: 2px dashed #dfe3f1; }
+.growth .missed .tip { margin-top: 4px; }
+@media print {
+  .no-print, .tabs, header, nav, .topbar { display: none !important; }
+  .growth .card { box-shadow: none; break-inside: avoid; }
+  details > ul { display: block; }
+}

@@ -1,4 +1,4 @@
-import type { Approval, CapstonePlan, FundingRound, Pitch, Tracking, ClassBoard, ClassRoom, ClassroomCourse, Desk, HelpRequest, HelpWhere, ClassSettings, Company, LogoSpec, Member, QuizResult, Role, Submission, UserProfile } from '../types'
+import type { DiagRecord, Approval, CapstonePlan, FundingRound, Pitch, Tracking, ClassBoard, ClassRoom, ClassroomCourse, Desk, HelpRequest, HelpWhere, ClassSettings, Company, LogoSpec, Member, QuizResult, Role, Submission, UserProfile } from '../types'
 import type { ArcadeFinish, GameEvent, GameResult, Player, PlayerCard } from '../game/types'
 
 export type Unsub = () => void
@@ -69,6 +69,9 @@ export interface Backend {
   /** Pitch Day funding rounds (not in the Firebase version). */
   pitch?: PitchApi
 
+  /** 🧪 Skill Check before and after the unit (not in the Firebase version). */
+  diag?: DiagApi
+
   /** ✋ Help requests and idle markers (not in the Firebase version). */
   help?: HelpApi
 
@@ -111,6 +114,17 @@ export interface ClassroomApi {
   check(classId: string): Promise<{ checked: number; gone: string[] }>
   /** Who turned in what, from Classroom. Answers from a short cache unless `fresh`. */
   tracking(classId: string, fresh?: boolean): Promise<Tracking>
+}
+
+export interface DiagApi {
+  /** My own checks. */
+  mine(classId: string): Promise<DiagRecord>
+  /** Turn in a check. One try each; the teacher opens and closes them. */
+  submit(classId: string, which: 'pre' | 'post', answers: Record<string, number>): Promise<DiagRecord>
+  /** Teacher: every student's checks. */
+  all(classId: string): Promise<DiagRecord[]>
+  /** Teacher: let one student take a check again. */
+  reset(classId: string, uid: string, which: 'pre' | 'post'): Promise<void>
 }
 
 export interface PitchApi {

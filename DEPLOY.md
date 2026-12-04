@@ -147,6 +147,18 @@ On a build lesson, students paste their AppQuest share link (it looks like `http
 
 The in-page viewer needs AppQuest to allow it: the share page must load inside a frame, and if it needs sign-in, the sign-in cookie must work inside a frame. If the viewer shows a sign-in page or stays blank, use "Open in a new tab".
 
+## Skill Check and the Growth report (for a Student Learning Goal)
+
+The Skill Check is the same 24 questions before and after the unit. Each question is tied to one Massachusetts DLCS standard (11 standards, at least 2 questions each). It is never a grade. Students get 40 XP for finishing, whatever they score.
+
+1. Open your class, then **📈 Growth**. Press **Open it** under "Before the unit". Students see a Skill Check card on their home page.
+2. When everyone is done, press **Close it**. Students do not see their before score or the right answers.
+3. At the end of the unit, open "After the unit". Students see how much they grew.
+
+The Growth tab shows the class average before and after, how many students met their growth target (close at least half of the gap to a perfect score), results by standard (weakest first, with the lessons that teach it), the most missed questions with the most picked wrong answer and a reteaching idea, each student's scores, and the DLCS standards the unit does not teach. **Print this report** or download the spreadsheet for your SLG evidence.
+
+Growth only counts students who took both checks. "Reset" lets one student take a check again. The questions are in `src/curriculum/diagnostic.ts`. Do not change a question's `id` after students have answered.
+
 ## Display settings
 
 The **Aa** button in the top bar lets each student choose a font (including Lexend and Atkinson Hyperlegible), text

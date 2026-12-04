@@ -79,6 +79,7 @@ export type GameEvent =
   | { t: 'quiz'; lesson: string; answers: number[] }
   | { t: 'ship'; lesson: string; bonus?: boolean }
   | { t: 'gift'; badge: string }
+  | { t: 'check'; which: 'pre' | 'post' }
 
 export interface GameOutcome {
   gained: { key: string; xp: number; label: string }[]

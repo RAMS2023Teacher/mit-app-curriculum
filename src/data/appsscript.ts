@@ -115,7 +115,7 @@ function call<T>(method: string, ...args: unknown[]): Promise<T> {
 }
 
 // ---- reads asked for in the same moment travel together in one trip
-const READS = new Set(['me', 'myClasses', 'snapshot', 'player', 'desk', 'myInvest'])
+const READS = new Set(['me', 'myClasses', 'snapshot', 'player', 'desk', 'myInvest', 'diagMine', 'diagAll'])
 let pendingReads: { method: string; args: unknown[]; resolve: (v: unknown) => void; reject: (e: unknown) => void }[] = []
 function read<T>(method: string, ...args: unknown[]): Promise<T> {
   if (!READS.has(method)) return call<T>(method, ...args)
@@ -423,6 +423,12 @@ export function createAppsScriptBackend(): Backend {
     },
     unassign: (cid, lessonId) => writeClass(cid, 'unassign', lessonId),
     translate: (lang, texts) => call('translate', lang, texts),
+    diag: {
+      mine: (cid) => read('diagMine', cid),
+      submit: (cid, which, answers) => call('diagSubmit', cid, which, answers),
+      all: (cid) => read('diagAll', cid),
+      reset: (cid, uid, which) => call('diagReset', cid, uid, which),
+    },
     pitch: {
       watchRounds: (cid, cb) => watchSnap(cid, (s) => s.rounds ?? [], cb),
       mine: (cid) => read('myInvest', cid),

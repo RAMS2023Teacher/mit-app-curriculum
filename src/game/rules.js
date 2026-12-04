@@ -103,7 +103,7 @@ export function applyEvent(p, ev, m, ctx) {
   const out = { gained: [], badges: [], now: ctx.now, quiz: null, level: 0, levelUp: false }
   const before = levelOf(p.xp, m).n
   const L = ev.lesson ? m.lessons[ev.lesson] : null
-  if (ev.t !== 'gift' && ev.t !== 'avatar' && !L) fail('Unknown lesson.')
+  if (ev.t !== 'gift' && ev.t !== 'avatar' && ev.t !== 'check' && !L) fail('Unknown lesson.')
   const name = L ? L.title : ''
   if (ev.t === 'start') {
     award(p, 'start:' + ev.lesson, m.xp.start, 'Mission accepted: ' + name, out)
@@ -133,6 +133,10 @@ export function applyEvent(p, ev, m, ctx) {
   } else if (ev.t === 'gift') {
     if (!ctx.trusted) fail('Only your teacher can give that.')
     award(p, 'gift:' + ev.badge, 0, '', out)
+  } else if (ev.t === 'check') {
+    // 🧪 Skill Check: the same XP for finishing, whatever the score. It is never a grade.
+    if (!ctx.trusted) fail('Take the Skill Check to earn that.')
+    award(p, 'check:' + (ev.which === 'post' ? 'post' : 'pre'), 40, 'Skill Check done', out)
   } else if (ev.t !== 'avatar') {
     fail('Unknown event.')
   }

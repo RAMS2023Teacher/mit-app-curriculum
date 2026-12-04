@@ -544,7 +544,7 @@ var Game = (function () {
     const out = { gained: [], badges: [], now: ctx.now, quiz: null, level: 0, levelUp: false }
     const before = levelOf(p.xp, m).n
     const L = ev.lesson ? m.lessons[ev.lesson] : null
-    if (ev.t !== 'gift' && ev.t !== 'avatar' && !L) fail('Unknown lesson.')
+    if (ev.t !== 'gift' && ev.t !== 'avatar' && ev.t !== 'check' && !L) fail('Unknown lesson.')
     const name = L ? L.title : ''
     if (ev.t === 'start') {
       award(p, 'start:' + ev.lesson, m.xp.start, 'Mission accepted: ' + name, out)
@@ -574,6 +574,10 @@ var Game = (function () {
     } else if (ev.t === 'gift') {
       if (!ctx.trusted) fail('Only your teacher can give that.')
       award(p, 'gift:' + ev.badge, 0, '', out)
+    } else if (ev.t === 'check') {
+      // 🧪 Skill Check: the same XP for finishing, whatever the score. It is never a grade.
+      if (!ctx.trusted) fail('Take the Skill Check to earn that.')
+      award(p, 'check:' + (ev.which === 'post' ? 'post' : 'pre'), 40, 'Skill Check done', out)
     } else if (ev.t !== 'avatar') {
       fail('Unknown event.')
     }
@@ -948,6 +952,8 @@ var MODES_ = {
   desk: 'read',
   idle: 'read',
   myInvest: 'read',
+  diagMine: 'read',
+  diagAll: 'read',
   translate: 'slow',
   roundClose: 'slow',
   crTracking: 'slow',
@@ -1093,6 +1099,7 @@ var API_ = {
     if (patch.name != null) c.name = clean_(patch.name, 80)
     if (patch.settings) {
       c.settings = patch.settings
+      if (c.settings.diag) c.settings.diag = { pre: c.settings.diag.pre === true, post: c.settings.diag.post === true }
       var bd = c.settings.builder
       if (bd) {
         // Shown to every student as a link, so only a plain https address and a short code are kept.
@@ -1614,6 +1621,60 @@ var API_ = {
     } else assert_(false, 'Unknown action.')
     db.set('classes/' + cid, c)
     return { arcadeUntil: c.arcadeUntil || 0 }
+  },
+
+  // ------------------------------------------------------------ 🧪 Skill Check (before and after the unit)
+
+  /** My own checks. */
+  diagMine: function (db, me, email, cid) {
+    assert_(isMember_(db, me, cid) || isTeacherOf_(db, me, cid), 'You are not in this class.')
+    return db.get('diag/' + cid + '/' + me) || { uid: me }
+  },
+
+  /**
+   * Turn in a check: `answers` is { questionId: choice }, where -1 means "I don't know yet".
+   * One try each, only while the teacher has it open. Pays the same XP whatever the score. Never a grade.
+   */
+  diagSubmit: function (db, me, email, cid, which, answers) {
+    assert_(which === 'pre' || which === 'post', 'Unknown Skill Check.')
+    assert_(isMember_(db, me, cid), 'You are not in this class.')
+    var open = (cls_(db, cid).settings || {}).diag || {}
+    assert_(open[which] === true, 'That Skill Check is not open right now.')
+    var rec = db.get('diag/' + cid + '/' + me) || { uid: me }
+    assert_(!rec[which], 'You already finished this Skill Check.')
+    var clean = {}
+    var n = 0
+    for (var k in answers || {}) {
+      if (!/^[a-z0-9-]{1,24}$/.test(k)) continue
+      var v = Math.round(Number(answers[k]))
+      if (!(v >= -1 && v <= 9)) continue
+      assert_(++n <= 60, 'Too many answers.')
+      clean[k] = v
+    }
+    assert_(n > 0, 'Answer the questions first.')
+    rec[which] = { at: Date.now(), answers: clean }
+    db.set('diag/' + cid + '/' + me, rec)
+    var player = player_(db, cid, me)
+    Game.applyEvent(player, { t: 'check', which: which }, manifest_(), { now: Date.now(), trusted: true })
+    db.set('players/' + cid + '/' + me, player)
+    return rec
+  },
+
+  /** Teacher: every student's checks. */
+  diagAll: function (db, me, email, cid) {
+    assert_(isTeacherOf_(db, me, cid), 'Only the teacher can see the class results.')
+    return db.list('diag/' + cid + '/')
+  },
+
+  /** Teacher: let one student take a check again. */
+  diagReset: function (db, me, email, cid, uid, which) {
+    assert_(isTeacherOf_(db, me, cid), 'Only the teacher can reset a Skill Check.')
+    assert_(which === 'pre' || which === 'post', 'Unknown Skill Check.')
+    var path = 'diag/' + cid + '/' + String(uid)
+    var rec = db.get(path)
+    if (!rec || !rec[which]) return
+    delete rec[which]
+    db.set(path, rec)
   },
 
   // ------------------------------------------------------------ Pitch Day: funding rounds

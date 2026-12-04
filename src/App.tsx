@@ -1,3 +1,4 @@
+import { CheckPage } from './pages/CheckPage'
 import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { backend } from './data'
@@ -53,6 +54,7 @@ export default function App() {
             <Route path="/class/:classId/company" element={<RequireUser><CompanyPage /></RequireUser>} />
             <Route path="/class/:classId/me" element={<RequireUser><MePage /></RequireUser>} />
             <Route path="/class/:classId/arcade" element={<RequireUser><ArcadePage /></RequireUser>} />
+            <Route path="/class/:classId/check/:which" element={<RequireUser><CheckPage /></RequireUser>} />
             <Route path="/class/:classId/pitch" element={<RequireUser><PitchPage /></RequireUser>} />
             <Route path="/class/:classId/screen" element={<RequireUser><ClassScreen /></RequireUser>} />
             <Route path="/class/:classId/leaderboard" element={<RequireUser><Leaderboard /></RequireUser>} />

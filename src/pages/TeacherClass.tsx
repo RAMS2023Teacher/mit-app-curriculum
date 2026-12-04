@@ -10,6 +10,7 @@ import { Tree, TreeLegend } from '../components/Tree'
 import { CompanyName, useAction } from '../components/ui'
 import { ReviewQueue } from './ReviewQueue'
 import { ClassroomTab } from './ClassroomTab'
+import { GrowthTab } from './GrowthTab'
 import { ArcadeControls } from '../components/ArcadeControls'
 import { usePlayers } from '../game/hooks'
 import { MANIFEST } from '../game/manifest'
@@ -18,7 +19,7 @@ import { Buddy } from '../components/Buddy'
 import { backend as dataBackend } from '../data'
 
 type Data = ReturnType<typeof useClassData>
-type Tab = 'overview' | 'review' | 'companies' | 'students' | 'classroom' | 'settings'
+type Tab = 'overview' | 'growth' | 'review' | 'companies' | 'students' | 'classroom' | 'settings'
 
 export function TeacherClass({ data }: { data: Data }) {
   const { cls, companies, members, submissions, progress } = data
@@ -64,6 +65,7 @@ export function TeacherClass({ data }: { data: Data }) {
             ['companies', '🏢 Companies'],
             ['students', '🧑‍🎓 Students'],
             ['classroom', '📅 Assignments'],
+            ...(dataBackend.diag ? ([['growth', '📈 Growth']] as [Tab, string][]) : []),
             ['settings', '⚙️ Settings'],
           ] as [Tab, string][]
         ).map(([t, label]) => (
@@ -222,6 +224,7 @@ export function TeacherClass({ data }: { data: Data }) {
       )}
 
       {tab === 'classroom' && <ClassroomTab data={data} />}
+      {tab === 'growth' && <GrowthTab data={data} />}
       {tab === 'settings' && <Settings data={data} />}
     </div>
   )
