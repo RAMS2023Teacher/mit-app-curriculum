@@ -9,8 +9,11 @@ export const scoreOf = (a: DiagAttempt | undefined, qs: DiagQuestion[] = DIAGNOS
 
 export const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0)
 
-/** The growth goal: close at least half of the gap between the pre score and a perfect score. */
-export const targetFor = (pre: number, total = DIAGNOSTIC.length) => Math.min(total, pre + Math.max(1, Math.ceil((total - pre) / 2)))
+/** The growth goal (the same in all of the teacher's apps): 80% or more on the post check, or a gain of 30 percentage
+ *  points or more. As a post score: the lower of those two. Counted in whole questions, so 8 / 10 is exact. */
+export const GOAL = { postPct: 80, gainPts: 30 }
+export const targetFor = (pre: number, total = DIAGNOSTIC.length) =>
+  Math.min(Math.ceil((total * GOAL.postPct) / 100), pre + Math.ceil((total * GOAL.gainPts) / 100))
 
 /** Same order every time for one student and one check, different between students and checks. */
 export function shuffled<T>(items: T[], seed: string): T[] {

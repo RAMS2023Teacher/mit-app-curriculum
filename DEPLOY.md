@@ -155,7 +155,7 @@ The Skill Check is the same 24 questions before and after the unit. Each questio
 2. When everyone is done, press **Close it**. Students do not see their before score or the right answers.
 3. At the end of the unit, open "After the unit". Students see how much they grew.
 
-The Growth tab shows the class average before and after, how many students met their growth target (close at least half of the gap to a perfect score), results by standard (weakest first, with the lessons that teach it), the most missed questions with the most picked wrong answer and a reteaching idea, each student's scores, and the DLCS standards the unit does not teach. **Print this report** or download the spreadsheet for your SLG evidence.
+The Growth tab shows the class average before and after, how many students met their growth target (80% or higher on the after check, or 30 percentage points of growth), results by standard (weakest first, with the lessons that teach it), the most missed questions with the most picked wrong answer and a reteaching idea, each student's scores, and the DLCS standards the unit does not teach. **Print this report** or download the spreadsheet for your SLG evidence.
 
 Growth only counts students who took both checks. "Reset" lets one student take a check again. The questions are in `src/curriculum/diagnostic.ts`. Do not change a question's `id` after students have answered.
 
