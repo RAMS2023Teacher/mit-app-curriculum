@@ -1,3 +1,5 @@
+import { builderFor, shareLink } from '../lib/builder'
+import { ProjectViewer } from '../components/ProjectViewer'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { backend } from '../data'
@@ -45,6 +47,7 @@ export function ReviewQueue({ classId, submissions, companies, settings }: { cla
 function ReviewCard({ classId, sub, company, settings }: { classId: string; sub: Submission; company?: Company; settings?: ClassSettings }) {
   const raw = getLesson(sub.lessonId)
   const lesson = raw ? withXp(raw, settings) : undefined
+  const builder = builderFor(settings)
   const [feedback, setFeedback] = useState(sub.feedback)
   const [bonus, setBonus] = useState(sub.bonusApproved || sub.claimsBonus)
   const { busy, error, run } = useAction()
@@ -65,11 +68,12 @@ function ReviewCard({ classId, sub, company, settings }: { classId: string; sub:
       <div className="grid cols-2">
         <div>
           {sub.aia ? <AiaReportView report={sub.aia} /> : <p className="muted small">No .aia file uploaded.</p>}
-          {sub.link && (
+          {sub.link && !shareLink(sub.link, builder) && /^https?:\/\//i.test(sub.link.trim()) && (
             <p className="small">
-              🔗 <a href={sub.link} target="_blank" rel="noreferrer">{sub.link}</a>
+              🔗 <a href={sub.link.trim()} target="_blank" rel="noreferrer">{sub.link}</a>
             </p>
           )}
+          <ProjectViewer link={sub.link} builder={builder} />
           {sub.contributions && (
             <div className="small" style={{ margin: '8px 0' }}>
               <strong>🤝 Who did what</strong>

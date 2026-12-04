@@ -139,6 +139,8 @@ export interface ClassSettings {
   quizPassPercent: number
   /** lessonId → link to a starter .aia the teacher shared (e.g. Google Drive) */
   starters?: Record<string, string>
+  /** Where students build: MIT App Inventor (default) or the teacher's AppQuest site. */
+  builder?: { kind: 'appinventor' | 'appquest'; url?: string; classCode?: string }
   /** lessonId → the teacher's own XP values for that lesson (otherwise the lesson's defaults) */
   xp?: Record<string, Lesson['xp']>
 }

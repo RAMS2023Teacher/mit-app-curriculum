@@ -1091,7 +1091,18 @@ var API_ = {
     assert_(isTeacherOf_(db, me, cid), 'Only the teacher can change the class.')
     var c = cls_(db, cid)
     if (patch.name != null) c.name = clean_(patch.name, 80)
-    if (patch.settings) c.settings = patch.settings
+    if (patch.settings) {
+      c.settings = patch.settings
+      var bd = c.settings.builder
+      if (bd) {
+        // Shown to every student as a link, so only a plain https address and a short code are kept.
+        var url = String(bd.url || '')
+        c.settings.builder =
+          bd.kind === 'appquest' && /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(url)
+            ? { kind: 'appquest', url: url, classCode: String(bd.classCode || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12) }
+            : { kind: 'appinventor' }
+      }
+    }
     if (patch.board) c.board = cleanBoard_(patch.board)
     db.set('classes/' + cid, c)
   },
@@ -1495,7 +1506,7 @@ var API_ = {
       companyId: coid,
       companyName: co.name,
       lessonId: clean_(sub.lessonId, 40),
-      link: clean_(sub.link, 500),
+      link: /^https?:\/\//i.test(String(sub.link || '').trim()) ? clean_(String(sub.link).trim(), 500) : '',
       notes: clean_(sub.notes, 1000),
       claimsBonus: !!sub.claimsBonus,
       aia: sub.aia || null,

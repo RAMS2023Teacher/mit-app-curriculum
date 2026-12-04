@@ -7,13 +7,14 @@ import { startNudges } from '../lib/nudge'
 import { startTranslation } from '../lib/translate'
 import { DisplayButton } from './DisplayPanel'
 import { useClass } from '../data/hooks'
+import { builderFor } from '../lib/builder'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { backend, demo } from '../data'
 import { useAuth } from '../data/hooks'
 import type { UserProfile } from '../types'
 
-export const APP_INVENTOR_URL = 'https://ai2.appinventor.mit.edu/'
+export { APP_INVENTOR_URL } from '../lib/builder'
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
@@ -63,9 +64,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {user?.role === 'student' && classId && backend.game && <ArcadeNote classId={classId} />}
         <DisplayButton />
         <SoundToggle />
-        <a className="btn small" href={APP_INVENTOR_URL} target="_blank" rel="noreferrer">
-          Open App Inventor ↗
-        </a>
+        <BuilderLink classId={classId} />
         {user && (
           <div className="userchip">
             <span className="name">{user.name}</span>
@@ -135,6 +134,17 @@ function XpChip({ classId }: { classId: string }) {
     <NavLink to={`/class/${classId}/me`} id="xp-chip" className="xp-chip" title="XP to spend. Open your buddy and the shop." aria-label={`${spendable(player)} XP to spend, level ${levelOf(player.xp, MANIFEST).n}`}>
       ⚡ {spendable(player)} <small>Lv {levelOf(player.xp, MANIFEST).n}</small>
     </NavLink>
+  )
+}
+
+/** The top-bar button to the class's app builder (App Inventor, or the teacher's AppQuest site). */
+function BuilderLink({ classId }: { classId?: string }) {
+  const cls = useClass(classId)
+  const b = builderFor(cls?.settings)
+  return (
+    <a className="btn small" href={b.openUrl} target="_blank" rel="noreferrer">
+      Open {b.name} ↗
+    </a>
   )
 }
 

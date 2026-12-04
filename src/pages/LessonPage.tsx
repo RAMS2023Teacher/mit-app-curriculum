@@ -11,7 +11,7 @@ import { STATUS_LABEL, type LessonProgress } from '../lib/progress'
 import { Md } from '../components/Md'
 import { AiaReportView } from '../components/AiaReportView'
 import { CompanyName, Loading, celebrate, timeAgo, useAction } from '../components/ui'
-import { APP_INVENTOR_URL } from '../components/Layout'
+import { builderFor, shareLink, type Builder } from '../lib/builder'
 import { ask } from '../components/confirm'
 import { DevicesBox, IdeasAndPlan, RemixView, StepView } from '../components/LessonParts'
 import { SpeakButton } from '../components/Speak'
@@ -58,6 +58,7 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
   const data = useClassData(classId)
   // This class's XP values for the lesson (the teacher can change them in Settings).
   const lesson = withXp(rawLesson, data.cls?.settings)
+  const builder = builderFor(data.cls?.settings)
   const { user } = useAuth()
   const steps = useStepsDone(`appventure-steps-${user?.uid ?? 'anon'}-${lesson.id}`)
   const company = classId ? data.myCompany : null
@@ -207,6 +208,7 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
                   lesson={lesson}
                   progress={progress}
                   disabled={!canAct}
+                  builder={builder}
                   me={user!.uid}
                   submissions={(data.submissions ?? []).filter((s) => s.lessonId === lesson.id && (!lesson.individual || s.submittedBy === user?.uid))}
                 />
@@ -218,9 +220,14 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
         </div>
 
         <aside className="side-sticky stack">
-          <a className="btn go big" href={APP_INVENTOR_URL} target="_blank" rel="noreferrer" style={{ width: '100%', justifyContent: 'center' }}>
-            🧰 Open App Inventor
+          <a className="btn go big" href={builder.openUrl} target="_blank" rel="noreferrer" style={{ width: '100%', justifyContent: 'center' }}>
+            🧰 Open {builder.name}
           </a>
+          {builder.kind === 'appquest' && builder.classCode && (
+            <div className="small muted center" style={{ marginTop: -6, fontWeight: 800 }}>
+              Class code: <span translate="no">{builder.classCode}</span> · your teacher gives you a username and PIN
+            </div>
+          )}
           {company && classId && (
             <HelpBox
               classId={classId}
@@ -675,6 +682,7 @@ function SubmitBuild({
   progress,
   submissions,
   disabled,
+  builder,
   me,
 }: {
   classId: string
@@ -683,6 +691,7 @@ function SubmitBuild({
   progress: LessonProgress
   submissions: Submission[]
   disabled: boolean
+  builder: Builder
   me: string
 }) {
   // Team capstones and Launch Day log what each partner did.
@@ -698,6 +707,8 @@ function SubmitBuild({
   const [sent, setSent] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const { busy, error, run, setError } = useAction()
+  // With AppQuest, a pasted link only counts when it really is a share link from the class's site.
+  const hasWork = !!report || (builder.kind === 'appquest' ? !!shareLink(link, builder) : !!link.trim())
   const pending = submissions.some((s) => s.status === 'pending')
   const mineApproved = lesson.individual ? progress.soloApproved.includes(me) : progress.buildApproved
   const allEarned = mineApproved && progress.bonusApproved
@@ -733,6 +744,19 @@ function SubmitBuild({
         <>
           {lesson.individual && <div className="alert">🧗 This one is just you. Upload your own project.</div>}
           {mineApproved && <div className="alert good">✅ Approved! Did the bonus quest? Send the new version.</div>}
+          {builder.kind === 'appquest' && (
+            <label className="field share-field" id="share-box">
+              <span>🔗 Paste your AppQuest share link</span>
+              <input value={link} onChange={(e) => setLink(e.target.value)} placeholder={`${builder.origin}/s/…`} type="url" inputMode="url" autoComplete="off" />
+              {link.trim() !== '' &&
+                (shareLink(link, builder) ? (
+                  <span className="small" style={{ color: 'var(--good, #1a8f4c)', fontWeight: 800 }}>✓ That is an AppQuest share link</span>
+                ) : (
+                  <span className="small error">That is not a share link. In AppQuest, press Share and copy the link. It looks like {builder.origin}/s/…</span>
+                ))}
+              <span className="small muted">You can also add your exported .aia file below so it gets checked.</span>
+            </label>
+          )}
           <div
             className={`dropzone ${over ? 'over' : ''}`}
             data-nudge={report || link.trim() ? undefined : 'Add your .aia file here'}
@@ -795,10 +819,12 @@ function SubmitBuild({
           </label>
           <details className="more small" style={{ marginBottom: 14 }}>
             <summary>Add a link or a note (optional)</summary>
-            <label className="field" style={{ marginTop: 8 }}>
-              <span>Link: Gallery, Drive or a video</span>
-              <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" type="url" />
-            </label>
+            {builder.kind !== 'appquest' && (
+              <label className="field" style={{ marginTop: 8 }}>
+                <span>Link: Gallery, Drive or a video</span>
+                <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" type="url" />
+              </label>
+            )}
             <label className="field">
               <span>Note for your teacher</span>
               <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What did you add?" />
@@ -806,22 +832,22 @@ function SubmitBuild({
           </details>
           <LockedButton
             className="gold big"
-            ready={!!(report || link.trim()) && !(mineApproved && !bonus) && logOk}
+            ready={hasWork && !(mineApproved && !bonus) && logOk}
             missing={
-              !(report || link.trim())
-                ? 'add your .aia file (or a link)'
+              !hasWork
+                ? builder.kind === 'appquest' ? 'paste your AppQuest share link' : 'add your .aia file (or a link)'
                 : !logOk
                   ? 'fill in "Who did what?" for every partner'
                   : 'tick the bonus quest box (your build is already approved)'
             }
-            target={() => document.querySelector(!(report || link.trim()) ? '.dropzone' : !logOk ? '.callout.frames' : '#bonus-box')}
+            target={() => document.querySelector(!hasWork ? (builder.kind === 'appquest' ? '#share-box' : '.dropzone') : !logOk ? '.callout.frames' : '#bonus-box')}
             nudge="Send your build to your teacher"
             disabled={busy}
             onClick={async () => {
               const ok = await run(() =>
                 backend.submit(classId, company, {
                   lessonId: lesson.id,
-                  link: link.trim(),
+                  link: shareLink(link, builder) || link.trim(),
                   notes: [notes.trim(), ...(lesson.reflect ?? []).map((r, k) => ((reflect[k] ?? '').trim() ? `${r.q} ${reflect[k].trim()}` : ''))].filter(Boolean).join('\n'),
                   claimsBonus: bonus,
                   aia: report,

@@ -1,3 +1,4 @@
+import { APPQUEST_DEFAULT_URL, cleanClassCode, cleanOrigin } from '../lib/builder'
 import { ask } from '../components/confirm'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -246,6 +247,10 @@ function Settings({ data }: { data: Data }) {
   const [name, setName] = useState(c.name)
   const [size, setSize] = useState(c.settings.maxCompanySize)
   const [pass, setPass] = useState(c.settings.quizPassPercent)
+  const [kind, setKind] = useState<'appinventor' | 'appquest'>(c.settings.builder?.kind ?? 'appinventor')
+  const [aqUrl, setAqUrl] = useState(c.settings.builder?.url || APPQUEST_DEFAULT_URL)
+  const [aqCode, setAqCode] = useState(c.settings.builder?.classCode ?? '')
+  const aqOk = kind !== 'appquest' || !!cleanOrigin(aqUrl)
   const { busy, error, run } = useAction()
   const [saved, setSaved] = useState(false)
   const nav = useNavigate()
@@ -255,7 +260,7 @@ function Settings({ data }: { data: Data }) {
         className="card"
         onSubmit={async (e) => {
           e.preventDefault()
-          const ok = await run(() => backend.updateClass(c.id, { name, settings: { ...c.settings, maxCompanySize: size, quizPassPercent: pass } }))
+          const ok = await run(() => backend.updateClass(c.id, { name, settings: { ...c.settings, maxCompanySize: size, quizPassPercent: pass, builder: kind === 'appquest' ? { kind, url: cleanOrigin(aqUrl), classCode: cleanClassCode(aqCode) } : { kind } } }))
           if (ok) setSaved(true)
         }}
       >
@@ -272,7 +277,32 @@ function Settings({ data }: { data: Data }) {
           <span>Quiz passing score (%)</span>
           <input type="number" min={0} max={100} step={5} value={pass} onChange={(e) => setPass(+e.target.value)} />
         </label>
-        <button className="primary" disabled={busy}>
+        <fieldset className="field" style={{ border: 0, padding: 0 }}>
+          <legend style={{ fontWeight: 800, marginBottom: 6 }}>Where students build their apps</legend>
+          <label className="row" style={{ gap: 8, marginBottom: 4 }}>
+            <input type="radio" name="builder" checked={kind === 'appinventor'} onChange={() => setKind('appinventor')} /> MIT App Inventor
+          </label>
+          <label className="row" style={{ gap: 8 }}>
+            <input type="radio" name="builder" checked={kind === 'appquest'} onChange={() => setKind('appquest')} /> AppQuest (your own site)
+          </label>
+        </fieldset>
+        {kind === 'appquest' && (
+          <>
+            <label className="field">
+              <span>AppQuest address</span>
+              <input value={aqUrl} onChange={(e) => setAqUrl(e.target.value)} placeholder={APPQUEST_DEFAULT_URL} inputMode="url" />
+              {!aqOk && <span className="small error">Type an address that starts with https://</span>}
+            </label>
+            <label className="field">
+              <span>AppQuest class code (students see it; never put PINs here)</span>
+              <input value={aqCode} onChange={(e) => setAqCode(cleanClassCode(e.target.value))} maxLength={12} style={{ fontFamily: 'ui-monospace, monospace', letterSpacing: '0.1em' }} />
+            </label>
+            <p className="small muted">
+              Every "Open App Inventor" button becomes "Open AppQuest" and fills in the class code. Students turn in their AppQuest share link, and you can view the project right in the Review tab.
+            </p>
+          </>
+        )}
+        <button className="primary" disabled={busy || !aqOk}>
           Save
         </button>
         {saved && <span className="small muted"> Saved ✓</span>}

@@ -2086,3 +2086,23 @@ button.ready-pop {
 .step-short p {
   margin: 0;
 }
+
+/* ---- AppQuest: share link box and the in-page project viewer */
+.share-field {
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.viewer {
+  margin: 8px 0;
+}
+.viewer-frame {
+  display: block;
+  width: 100%;
+  height: min(70vh, 640px);
+  margin-top: 8px;
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}

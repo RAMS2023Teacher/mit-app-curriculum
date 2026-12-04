@@ -544,3 +544,15 @@ test('class screen settings are cleaned and clamped before they are saved; only 
   assert.throws(() => m.call(A, 'updateClass', cls.id, { board: { goal: 'hacked' } }))
   assert.notEqual(snap(A).cls.board.goal, 'hacked')
 })
+
+test('builder setting and turned-in links are cleaned by the server', () => {
+  const { m, cls, snap, alpha } = setup()
+  const set = (builder) => (m.call(T, 'updateClass', cls.id, { settings: { maxCompanySize: 3, quizPassPercent: 70, builder } }), snap(A).cls.settings.builder)
+  assert.deepEqual(set({ kind: 'appquest', url: 'https://appquest.mscodelab.org', classCode: 'ab12<script>' }), { kind: 'appquest', url: 'https://appquest.mscodelab.org', classCode: 'AB12SCRIPT' })
+  assert.deepEqual(set({ kind: 'appquest', url: 'javascript:alert(1)', classCode: 'X' }), { kind: 'appinventor' })
+  assert.deepEqual(set({ kind: 'appquest', url: 'https://ok.example/path?x', classCode: 'X' }), { kind: 'appinventor' })
+  m.call(A, 'submit', cls.id, alpha.id, { lessonId: 'core-hello', link: 'javascript:alert(1)', notes: '', claimsBonus: false, aia: null, rid: 'r1' })
+  m.call(A, 'submit', cls.id, alpha.id, { lessonId: 'core-events', link: ' https://appquest.mscodelab.org/s/UjRSWeCsK8moc7jNC4rAJoCL ', notes: '', claimsBonus: false, aia: null, rid: 'r2' })
+  const links = snap(T).submissions.map((s) => s.link).sort()
+  assert.deepEqual(links, ['', 'https://appquest.mscodelab.org/s/UjRSWeCsK8moc7jNC4rAJoCL'])
+})

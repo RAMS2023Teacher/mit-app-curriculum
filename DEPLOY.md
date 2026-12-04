@@ -135,6 +135,18 @@ Until you do, the new page still works, but new features show "This needs the ne
   or give everyone 5 more minutes as a reward.
 - The server keeps the clock and refuses scores that are too high or races that end too early.
 
+## Using AppQuest instead of MIT App Inventor
+
+AppQuest is the teacher's own App Inventor site. It has its own sign-in (class code, username, PIN) and is not linked to Google.
+
+1. Open your class, then **Settings**. Under "Where students build", pick **AppQuest**.
+2. Type the class code students use there. Never type PINs. AppVenture does not store usernames or PINs.
+3. Save. Every "Open AppQuest" button now goes to the AppQuest sign-in with the class code filled in.
+
+On a build lesson, students paste their AppQuest share link (it looks like `https://your-site/s/...`). Only share links from your AppQuest address are accepted in that box. In **Review**, press "View the project here" to open it in the page, or "Open in a new tab".
+
+The in-page viewer needs AppQuest to allow it: the share page must load inside a frame, and if it needs sign-in, the sign-in cookie must work inside a frame. If the viewer shows a sign-in page or stays blank, use "Open in a new tab".
+
 ## Display settings
 
 The **Aa** button in the top bar lets each student choose a font (including Lexend and Atkinson Hyperlegible), text

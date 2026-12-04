@@ -1,4 +1,4 @@
-import { APP_INVENTOR_URL } from '../components/Layout'
+import { APP_INVENTOR_URL } from '../lib/builder'
 
 export function PhoneGuide() {
   return (
