@@ -160,8 +160,8 @@ export function GrowthTab({ data }: { data: Data }) {
           </div>
         </div>
         <p className="small muted" style={{ marginBottom: 0 }}>
-          Growth and targets count only the {rep.taken.both} students who took both checks. A student's target is to close at least half of the gap between their before score
-          and a perfect score.
+          Growth and targets count only the {rep.taken.both} students who took both checks. A student meets the goal by scoring 80% or higher on the after check, or by growing 30
+          percentage points or more.
           {rep.taken.both > 0 && ` ${pct(rep.met, rep.taken.both)}% met it.`}
         </p>
       </div>
