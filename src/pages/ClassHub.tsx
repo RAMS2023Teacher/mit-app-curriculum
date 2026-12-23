@@ -13,7 +13,7 @@ export function ClassHub() {
   if (!data.cls) return <div className="page">Class not found. It may have been deleted.</div>
   if (data.isTeacher) return <TeacherClass data={data} />
   if (!data.myMember) return <div className="page">You are not a member of this class.</div>
-  const banner = <CheckBanner classId={data.cls.id} open={data.cls.settings.diag} />
+  const banner = <CheckBanner classId={data.cls.id} settings={data.cls.settings} />
   if (!data.myCompany)
     return (
       <>

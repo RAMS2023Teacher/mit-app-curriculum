@@ -19,10 +19,16 @@ const EDITOR_TAG: Record<string, { label: string; color: string }> = {
 /** One build step with all of its supports. */
 export function StepView({
   step,
+  simple,
+  unit,
   tested,
   onTested,
 }: {
   step: LessonStep
+  /** Simple mode: just the one instruction, no extra reading. */
+  simple?: boolean
+  /** The class follows the 10-class unit, so `day` is the class number in the whole unit. */
+  unit?: boolean
   /** When given, the "Test now" box gets an "I tested it" tick that the Next button waits for. */
   tested?: boolean
   onTested?: (v: boolean) => void
@@ -31,7 +37,7 @@ export function StepView({
   const short = step.short
   return (
     <div>
-      {step.day && <div className="day-banner">📅 Day {step.day} starts here</div>}
+      {step.day && <div className="day-banner">📅 {unit ? 'Class' : 'Day'} {step.day} starts here</div>}
       {step.editor && (
         <div className="editor-tag" style={{ color: EDITOR_TAG[step.editor].color }}>
           {EDITOR_TAG[step.editor].label}
@@ -41,7 +47,7 @@ export function StepView({
         <h2>{step.title}</h2>
         <SpeakButton text={`${step.title}. ${short ?? step.body}`} />
       </div>
-      {step.newBlocks && step.newBlocks.length > 0 && (
+      {!simple && step.newBlocks && step.newBlocks.length > 0 && (
         <div className="callout new">
           <span className="t">✨ New this step</span>
           <ul>
@@ -59,7 +65,7 @@ export function StepView({
             <Md text={short} />
           </div>
           <details className="more step-how">
-            <summary>💡 Why? / How?</summary>
+            <summary>💡 {simple ? 'More help' : 'Why? / How?'}</summary>
             <div style={{ marginTop: 6 }}>
               <Md text={step.body} />
             </div>

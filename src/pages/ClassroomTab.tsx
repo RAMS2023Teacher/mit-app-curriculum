@@ -5,6 +5,8 @@ import type { ClassroomCourse, Company, Lesson, Member, Submission, Tracking, Tr
 import type { PlayerCard } from '../game/types'
 import type { CompanyProgress } from '../lib/progress'
 import { LESSONS_IN_ORDER, TRACK_INFO } from '../curriculum'
+import { alignmentFor } from '../curriculum/alignment'
+import { getStandard } from '../curriculum/standards'
 import { GRADE_MODES, gradePoints, gradeRuleText, gradesFor, loadGradeMode, saveGradeMode } from '../lib/grades'
 import type { GradeMode } from '../lib/grades'
 import { dueLabel, dueTone, isLate, shortDate, todayYmd, wasLate } from '../lib/due'
@@ -28,6 +30,10 @@ export function assignmentFor(lesson: Lesson, points: number, due = '', mode: Gr
       '',
       'You will:',
       ...lesson.objectives.map((o) => `• ${o}`),
+      '',
+      // The state's own words, never shortened.
+      'Massachusetts DLCS standards:',
+      ...alignmentFor(lesson.id).map((a) => `${a.code}: ${getStandard(a.code)?.text ?? ''}`),
       '',
       `Grade: ${gradeRuleText(mode)}.`,
       'Open the lesson with the "Open in AppVenture" link.',

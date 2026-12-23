@@ -1,3 +1,4 @@
+import { UNIT_FIT } from '../curriculum/unit'
 import type { Company } from '../types'
 import type { CompanyProgress } from './progress'
 import { getLesson } from '../curriculum'
@@ -88,7 +89,7 @@ function lessonFloor(id: string, kind: Floor['kind']): Draft {
   return { lessonId: id, kind, label: room?.label ?? 'Office', icon: getLesson(id)?.icon ?? '🏢', color: room?.color ?? '#2f6bff' }
 }
 
-/** The 15 levels of the headquarters, bottom to top. */
+/** The levels of the headquarters, bottom to top: 15, or 7 in the 10-class unit, plus one for each extra lesson finished. */
 export function floorsFor(company: Company, progress: CompanyProgress): Floor[] {
   const mini = miniOf(company, progress)
   const path = pathOf(company, progress)
@@ -113,9 +114,11 @@ export function floorsFor(company: Company, progress: CompanyProgress): Floor[] 
     lessonFloor('launch-day', 'penthouse'),
     lessonFloor('solo-build', 'roof'),
   ]
+  const isBuilt = (d: Draft) => d.kind === 'garage' || (!!d.lessonId && isDone(progress, d.lessonId))
+  const inPlan = (d: Draft) => d.kind === 'product' || (!!d.lessonId && !!UNIT_FIT[d.lessonId])
   let current = false
-  return drafts.map((d) => {
-    const built = d.kind === 'garage' || (!!d.lessonId && isDone(progress, d.lessonId))
+  return drafts.filter((d) => !progress.short || isBuilt(d) || inPlan(d)).map((d) => {
+    const built = isBuilt(d)
     let state: Floor['state'] = 'planned'
     if (built) state = 'built'
     else if (!current) {

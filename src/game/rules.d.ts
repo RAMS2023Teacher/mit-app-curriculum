@@ -1,4 +1,5 @@
-import type { ArcadeFinish, GameEvent, GameOutcome, Manifest, Player } from './types'
+import type { BugReport } from '../types'
+import type { ArcadeFinish, FeedbackInput, GameEvent, GameOutcome, LessonFeedback, Manifest, Player } from './types'
 
 export function newPlayer(uid: string): Player
 export function levelOf(xp: number, m: Manifest): { n: number; title: string; min: number; next: number | null }
@@ -18,3 +19,6 @@ export function raceSeconds(p: Player, gameId: string, m: Manifest): number
 export function creditGifts(p: Player, gifts: { at: number; secs: number }[] | undefined, m: Manifest): void
 export function arcadeStart(p: Player, gameId: string, m: Manifest, ctx: { now: number; open: boolean; runId: string }): { runId: string; seconds: number; bank: number }
 export function arcadeFinish(p: Player, runId: string, score: number, m: Manifest, ctx: { now: number; today: string }): ArcadeFinish
+export const FLAG_REASONS: string[]
+export function saveFeedback(p: Player, lesson: string, fb: FeedbackInput, m: Manifest, now: number): LessonFeedback
+export function addBug(doc: { items: BugReport[] }, bug: Partial<BugReport>, now: number, id: string): { items: BugReport[] }

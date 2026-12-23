@@ -1,6 +1,8 @@
 // Checks every lesson against docs/LESSON_SPEC.md. Run with: npm run validate [-- lesson-id-prefix ...]
 import { ALL_LESSONS } from '../src/curriculum/index.ts'
 import { MARKETS } from '../src/game/markets.ts'
+import { LESSONS_IN_ORDER } from '../src/curriculum/index.ts'
+import { UNIT_FIT } from '../src/curriculum/unit.ts'
 
 const words = (t = '') => t.replace(/`[^`]*`/g, 'x').replace(/\*\*/g, '').split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length
 const sentences = (t = '') => t.replace(/`[^`]*`/g, 'x').replace(/\b(e\.g|i\.e|vs|etc)\./gi, '$1').split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean)
@@ -83,6 +85,33 @@ for (const l of ALL_LESSONS) {
     else max(`reflect ${i + 1} frame`, r.frame, 15)
   })
   if (l.reflect && !l.reflect.some((r) => TRANSFER.test(r.q))) bad('reflect needs a transfer question ("outside this lesson", "in an app you use" or "in real life")')
+  // Extras (src/curriculum/extras.ts)
+  if (!l.apply) bad('apply (use it somewhere else) is missing')
+  else {
+    max('apply question', l.apply.q, 40)
+    max('apply explain', l.apply.explain, 25)
+    if (l.apply.options.length !== 3) bad('apply needs exactly 3 options')
+    if (!(l.apply.answer >= 0 && l.apply.answer < l.apply.options.length)) bad('apply: answer index out of range')
+    if (hasEmoji(l.apply.q)) bad('apply: question has an emoji')
+    if (/\b(TinyDB|Canvas|Screen1|\w+\.(Text|Click))\b/.test(l.apply.q) && l.id !== 'tools-tinydb') bad('apply: ask about something outside App Inventor')
+  }
+  if (l.id !== 'core-hello') {
+    const w = l.warmup
+    if (!w) bad('warmup is missing')
+    else {
+      const order = LESSONS_IN_ORDER.map((x) => x.id)
+      const from = LESSONS_IN_ORDER.find((x) => x.id === w.from)
+      if (!from?.quiz[w.q]) bad('warmup points at a question that does not exist')
+      if (order.indexOf(w.from) >= order.indexOf(l.id)) bad('warmup must come from an earlier lesson')
+      if (UNIT_FIT[l.id] && !UNIT_FIT[w.from]) bad('warmup must come from the 10-class unit, because this lesson is in it')
+    }
+  }
+  if (l.card) {
+    const blocks = l.steps[l.card.step]?.blocks
+    if (!blocks) bad('card points at a step with no blocks')
+    else if (blocks.some((b) => /_{3,}/.test(b))) bad('card gives students a step with blanks. Use a finished one')
+    max('card text', l.card.what, 20)
+  }
   ;(l.ideas ?? []).forEach((idea) => {
     if (!idea.markets?.length) bad(`idea "${idea.title}" needs markets`)
     ;(idea.markets ?? []).forEach((m) => !MARKET_IDS.has(m) && bad(`idea "${idea.title}": unknown market "${m}"`))

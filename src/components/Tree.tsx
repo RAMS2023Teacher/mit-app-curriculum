@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { ClassSettings, Company } from '../types'
 import { xpOf } from '../lib/xp'
 import { BRANCHES, TREE } from '../curriculum/tree'
+import { inUnit, isShort } from '../curriculum/unit'
 import { TRACK_INFO, getLesson } from '../curriculum'
 import { STATUS_LABEL, type CompanyProgress, type NodeStatus } from '../lib/progress'
 import { LogoGlyph } from './Logo'
@@ -22,6 +23,17 @@ const FORKS: Record<string, { col: number; row: number }> = {
   path: { col: 3, row: 8.75 },
 }
 
+/** Rows the lessons after Pitch Day move down in the 10-class unit. */
+const DROP = 1.1
+
+/** In the 10-class unit, Pitch Day is drawn right after the first product and everything else comes below it. */
+const SHORT_TREE = TREE.map((n) => {
+  if (n.lessonId === 'launch-day') return { ...n, row: 6, prereqs: ['mini-quiz', 'mini-sound', 'mini-convert'] }
+  if (n.lessonId === 'core-loops') return { ...n, row: n.row + DROP, prereqs: ['launch-day'] }
+  if (n.lessonId === 'solo-build') return { ...n, row: 14 + DROP, prereqs: ['games-capstone', 'media-capstone', 'tools-capstone'] }
+  return n.row >= 6 ? { ...n, row: n.row + DROP } : n
+})
+
 export interface TreeProps {
   companies: Company[]
   progress: Map<string, CompanyProgress>
@@ -40,6 +52,10 @@ const curve = (x1: number, y1: number, x2: number, y2: number) => {
 }
 
 export function Tree({ companies, progress, viewerCompanyId, showCounts, onSelect, settings }: TreeProps) {
+  const short = isShort(settings)
+  const nodes = short ? SHORT_TREE : TREE
+  const drop = short ? DROP : 0
+  const forks = short ? { ...FORKS, path: { ...FORKS.path, row: FORKS.path.row + DROP } } : FORKS
   const viewer = viewerCompanyId ? progress.get(viewerCompanyId) : undefined
   const viewerCompany = companies.find((c) => c.id === viewerCompanyId)
   const status = (id: string): NodeStatus | null => viewer?.lessons[id]?.status ?? null
@@ -64,11 +80,11 @@ export function Tree({ companies, progress, viewerCompanyId, showCounts, onSelec
   // ---- edges
   const edges: { d: string; on: boolean; key: string }[] = []
   const isDone = (id: string) => status(id) === 'complete'
-  for (const n of TREE) {
+  for (const n of nodes) {
     for (const p of n.prereqs) {
-      const pn = TREE.find((t) => t.lessonId === p)!
+      const pn = nodes.find((t) => t.lessonId === p)!
       if (n.branchId) {
-        const f = FORKS[n.branchId]
+        const f = forks[n.branchId]
         // prereq → fork drawn once per branch
         if (!edges.some((e) => e.key === `fork-${n.branchId}`))
           edges.push({ key: `fork-${n.branchId}`, d: curve(px(pn.col), py(pn.row) + BELOW, px(f.col), py(f.row) - 14), on: isDone(p) })
@@ -132,8 +148,8 @@ export function Tree({ companies, progress, viewerCompanyId, showCounts, onSelec
           { col: 5, label: '🛠️ Tool Works', color: 'var(--tools)' },
         ].map((p) => (
           <g key={p.label}>
-            <rect x={px(p.col) - 64} y={py(9.02)} width={128} height={py(13.0) - py(9.02)} rx="26" fill={p.color} opacity="0.07" />
-            <text x={px(p.col)} y={py(9.02) + 17} textAnchor="middle" fontSize="12" fontWeight="700" fill={p.color}>
+            <rect x={px(p.col) - 64} y={py(9.02 + drop)} width={128} height={py(13 + drop) - py(9.02 + drop)} rx="26" fill={p.color} opacity="0.07" />
+            <text x={px(p.col)} y={py(9.02 + drop) + 17} textAnchor="middle" fontSize="12" fontWeight="700" fill={p.color}>
               {p.label}
             </text>
           </g>
@@ -152,7 +168,7 @@ export function Tree({ companies, progress, viewerCompanyId, showCounts, onSelec
         ))}
 
         {/* forks */}
-        {Object.entries(FORKS).map(([id, f]) => {
+        {Object.entries(forks).map(([id, f]) => {
           const chosen = viewerCompany?.choices[id]
           const atFork = viewer?.position === `fork:${id}`
           return (
@@ -175,7 +191,7 @@ export function Tree({ companies, progress, viewerCompanyId, showCounts, onSelec
         })}
 
         {/* nodes */}
-        {TREE.map((n) => {
+        {nodes.map((n) => {
           const lesson = getLesson(n.lessonId)
           if (!lesson) return null
           const x = px(n.col)
@@ -185,9 +201,11 @@ export function Tree({ companies, progress, viewerCompanyId, showCounts, onSelec
           const locked = st === 'locked'
           const faded = st === 'not-taken'
           const fill = st === null || st === 'complete' || !locked ? color : 'var(--panel-2)'
-          const r = n.optional ? R - 6 : R
+          // In the 10-class unit, lessons after Pitch Day are drawn like side quests.
+          const later = !n.optional && !inUnit(n.lessonId, settings)
+          const r = n.optional || later ? R - 6 : R
           const count = showCounts ? completedCount(n.lessonId) : 0
-          const sub = st ? STATUS_LABEL[st] : n.optional ? 'Optional side quest' : `${xpOf(lesson, settings).quiz + xpOf(lesson, settings).build} XP`
+          const sub = later && (st === 'locked' || st === null) ? 'After Pitch Day' : st ? STATUS_LABEL[st] : n.optional ? 'Optional side quest' : `${xpOf(lesson, settings).quiz + xpOf(lesson, settings).build} XP`
           return (
             <g
               key={n.lessonId}
@@ -210,9 +228,9 @@ export function Tree({ companies, progress, viewerCompanyId, showCounts, onSelec
                 fill={fill}
                 stroke={st === 'complete' ? 'var(--go-edge)' : 'var(--outline)'}
                 strokeWidth="4"
-                strokeDasharray={n.optional ? '5 4' : undefined}
+                strokeDasharray={n.optional || later ? '5 4' : undefined}
               />
-              <text y="2" textAnchor="middle" dominantBaseline="middle" fontSize={n.optional ? 20 : 26} opacity={locked ? 0.45 : 1}>
+              <text y="2" textAnchor="middle" dominantBaseline="middle" fontSize={n.optional || later ? 20 : 26} opacity={locked ? 0.45 : 1}>
                 {locked ? '🔒' : lesson.icon}
               </text>
               {st === 'complete' && (

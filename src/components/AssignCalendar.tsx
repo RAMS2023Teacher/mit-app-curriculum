@@ -4,6 +4,7 @@ import { backend } from '../data'
 import type { ClassRoom, Lesson } from '../types'
 import { LESSONS_IN_ORDER, TRACK_INFO } from '../curriculum'
 import { TREE } from '../curriculum/tree'
+import { UNIT_FIT, isShort, periodsFor } from '../curriculum/unit'
 import { MONTH_NAMES, SCHOOL_DAYS, addDays, isYmd, monthWeeks, nextClassDay, shortDate, spreadDue, todayYmd, weekdayOf } from '../lib/due'
 import { useAction } from './ui'
 
@@ -82,7 +83,7 @@ export function AssignCalendar({ cls }: { cls: ClassRoom }) {
   const preview = useMemo(() => {
     if (!spreadOpen) return null
     return spreadDue(
-      ticked.map((l) => ({ id: l.id, periods: l.periods, slot: NODE.get(l.id)?.row, free: !!NODE.get(l.id)?.optional })),
+      ticked.map((l) => ({ id: l.id, periods: periodsFor(l, cls.settings), slot: NODE.get(l.id)?.row, free: !!NODE.get(l.id)?.optional })),
       { start, meets: prefs.meets, noSchool: prefs.noSchool, daysPer: daysPer || undefined },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -224,7 +225,7 @@ export function AssignCalendar({ cls }: { cls: ClassRoom }) {
                     <span>
                       <strong>{l.title}</strong>
                       <span className="cr-lesson-meta">
-                        {l.periods} day{l.periods === 1 ? '' : 's'}
+                        {periodsFor(l, cls.settings)} day{periodsFor(l, cls.settings) === 1 ? '' : 's'}
                         {node?.optional ? ' · extra' : node?.branchId ? ' · choice' : ''}
                         {posted[l.id] ? ' · 🎓 posted' : ''}
                       </span>
@@ -272,6 +273,11 @@ export function AssignCalendar({ cls }: { cls: ClassRoom }) {
 
           {spreadOpen && (
             <div className="cr-spread">
+              {isShort(cls.settings) && Object.keys(UNIT_FIT).some((id) => !planOf(id).on) && (
+                <button className="small go" onClick={() => Object.keys(UNIT_FIT).forEach((id) => !planOf(id).on && change(id, { ...planOf(id), on: true }))}>
+                  ☑ Tick the lessons in the 10-class unit
+                </button>
+              )}
               <div className="cr-spread-row">
                 <label>
                   <span>Start</span>

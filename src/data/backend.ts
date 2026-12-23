@@ -1,5 +1,5 @@
-import type { DiagRecord, Approval, CapstonePlan, FundingRound, Pitch, Tracking, ClassBoard, ClassRoom, ClassroomCourse, Desk, HelpRequest, HelpWhere, ClassSettings, Company, LogoSpec, Member, QuizResult, Role, Submission, UserProfile } from '../types'
-import type { ArcadeFinish, GameEvent, GameResult, Player, PlayerCard } from '../game/types'
+import type { BugReport, Rubric, DiagRecord, Approval, CapstonePlan, FundingRound, Pitch, Tracking, ClassBoard, ClassRoom, ClassroomCourse, Desk, HelpRequest, HelpWhere, ClassSettings, Company, LogoSpec, Member, QuizResult, Role, Submission, UserProfile } from '../types'
+import type { ArcadeFinish, FeedbackInput, FeedbackRow, GameEvent, GameResult, Player, PlayerCard } from '../game/types'
 
 export type Unsub = () => void
 
@@ -16,6 +16,7 @@ export interface Review {
   status: 'approved' | 'returned'
   feedback: string
   bonusApproved: boolean
+  rubric?: Rubric
 }
 
 /** Everything the UI needs from storage. Implemented by the demo (localStorage)
@@ -71,6 +72,12 @@ export interface Backend {
 
   /** 🧪 Skill Check before and after the unit (not in the Firebase version). */
   diag?: DiagApi
+
+  /** 🤔 Lesson feedback and 🐞 problem reports (not in the Firebase version). */
+  feedback?: FeedbackApi
+
+  /** Teacher: turn a student's Simple mode on or off (not in the Firebase version). */
+  setSimple?: (classId: string, uid: string, on: boolean) => Promise<void>
 
   /** ✋ Help requests and idle markers (not in the Firebase version). */
   help?: HelpApi
@@ -163,6 +170,17 @@ export interface HelpApi {
   done(classId: string, uid: string): Promise<void>
   /** A student's page says it has been quiet for 2 minutes (true) or is active again (false). */
   idle(classId: string, on: boolean): Promise<void>
+}
+
+export interface FeedbackApi {
+  /** Flag a step or question as confusing, or rate the lesson. */
+  save(classId: string, lessonId: string, fb: FeedbackInput): Promise<GameResult>
+  /** Teacher: everyone's feedback in one class. */
+  all(classId: string): Promise<FeedbackRow[]>
+  reportBug(bug: Pick<BugReport, 'text' | 'page' | 'screen' | 'browser' | 'errors'>): Promise<void>
+  /** Teacher: problem reports, newest first. */
+  bugs(): Promise<BugReport[]>
+  setBug(id: string, action: 'fixed' | 'open' | 'delete'): Promise<BugReport[]>
 }
 
 export interface GameApi {

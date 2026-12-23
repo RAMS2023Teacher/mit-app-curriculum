@@ -9,8 +9,12 @@ import { DisplayButton } from './DisplayPanel'
 import { useClass } from '../data/hooks'
 import { builderFor } from '../lib/builder'
 import { useEffect, useState } from 'react'
+import { BugButton } from './BugReport'
+import { PreviewBar } from './PreviewBar'
+import { ReviewNews } from './ReviewNews'
+import { CheckGate } from './CheckGate'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { backend, demo } from '../data'
+import { backend, demo, previewNow } from '../data'
 import { useAuth } from '../data/hooks'
 import type { UserProfile } from '../types'
 
@@ -57,6 +61,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </>
           )}
           <NavLink to="/lessons">Lessons</NavLink>
+          {user?.role === 'teacher' && <NavLink to="/unit">Unit plan</NavLink>}
+          {classId && user?.role === 'student' && <NavLink to={`/class/${classId}/cards`}>Block cards</NavLink>}
           {user?.role === 'teacher' && <NavLink to="/standards">Standards</NavLink>}
           <NavLink to="/phone">Phone setup</NavLink>
         </nav>
@@ -64,11 +70,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {user?.role === 'student' && classId && backend.game && <ArcadeNote classId={classId} />}
         <DisplayButton />
         <SoundToggle />
+        {user && <BugButton />}
         <BuilderLink classId={classId} />
         {user && (
           <div className="userchip">
             <span className="name">{user.name}</span>
-            {backend.mode !== 'appsscript' && (
+            {backend.mode !== 'appsscript' && !previewNow() && (
               <button className="small ghost" onClick={() => backend.signOut()}>
                 Sign out
               </button>
@@ -76,8 +83,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         )}
       </header>
-      <main>{children}</main>
-      {demo && <DemoBar />}
+      <main>{classId && isStudent ? <CheckGate classId={classId}>{children}</CheckGate> : children}</main>
+      {classId && user?.role === 'student' && !/\/(check|arcade)/.test(loc.pathname) && <ReviewNews classId={classId} />}
+      {previewNow() ? <PreviewBar /> : demo && <DemoBar />}
     </>
   )
 }

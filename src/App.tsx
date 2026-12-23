@@ -1,7 +1,8 @@
 import { CheckPage } from './pages/CheckPage'
 import { useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { backend } from './data'
+import { backend, onPreview, previewNow } from './data'
+import './lib/errors'
 import { AuthContext, useAuth } from './data/hooks'
 import type { UserProfile } from './types'
 import { Layout } from './components/Layout'
@@ -21,6 +22,10 @@ import { ClassScreen } from './pages/ClassScreen'
 import { MePage } from './pages/MePage'
 import { ArcadePage } from './pages/ArcadePage'
 import { PitchPage } from './pages/PitchPage'
+import { MaterialsPage } from './pages/MaterialsPage'
+import { UnitPage } from './pages/UnitPage'
+import { CardsPage } from './pages/CardsPage'
+import { ReviewAll } from './pages/ReviewAll'
 
 function Home() {
   const { user } = useAuth()
@@ -36,7 +41,14 @@ function RequireUser({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+/** Entering or leaving 👀 Student view starts the app again on the other class. */
 export default function App() {
+  const [who, setWho] = useState(previewNow()?.uid ?? '')
+  useEffect(() => onPreview(() => setWho(previewNow()?.uid ?? '')), [])
+  return <Main key={who} />
+}
+
+function Main() {
   const [auth, setAuth] = useState<{ user: UserProfile | null; loading: boolean }>({ user: null, loading: true })
   useEffect(() => backend.onAuth((user) => setAuth({ user, loading: false })), [])
   if (auth.loading) return <div className="page center muted">Loading…</div>
@@ -57,9 +69,15 @@ export default function App() {
             <Route path="/class/:classId/check/:which" element={<RequireUser><CheckPage /></RequireUser>} />
             <Route path="/class/:classId/pitch" element={<RequireUser><PitchPage /></RequireUser>} />
             <Route path="/class/:classId/screen" element={<RequireUser><ClassScreen /></RequireUser>} />
+            <Route path="/class/:classId/materials/:lessonId" element={<RequireUser><MaterialsPage /></RequireUser>} />
+            <Route path="/class/:classId/unit" element={<RequireUser><UnitPage /></RequireUser>} />
+            <Route path="/class/:classId/cards" element={<RequireUser><CardsPage /></RequireUser>} />
+            <Route path="/review" element={<RequireUser><ReviewAll /></RequireUser>} />
             <Route path="/class/:classId/leaderboard" element={<RequireUser><Leaderboard /></RequireUser>} />
             <Route path="/lessons" element={<Library />} />
             <Route path="/lessons/:lessonId" element={<LessonPage />} />
+            <Route path="/materials/:lessonId" element={<RequireUser><MaterialsPage /></RequireUser>} />
+            <Route path="/unit" element={<UnitPage />} />
             <Route path="/phone" element={<PhoneGuide />} />
             <Route path="/standards" element={<StandardsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

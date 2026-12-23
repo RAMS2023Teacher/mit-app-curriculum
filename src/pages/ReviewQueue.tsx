@@ -3,7 +3,8 @@ import { ProjectViewer } from '../components/ProjectViewer'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { backend } from '../data'
-import type { CapstonePlan, ClassSettings, Company, Submission } from '../types'
+import type { CapstonePlan, ClassSettings, Company, Rubric, Submission } from '../types'
+import { RubricEditor } from '../components/Rubric'
 import { withXp } from '../lib/xp'
 import { getLesson } from '../curriculum'
 import { AiaReportView } from '../components/AiaReportView'
@@ -11,7 +12,13 @@ import { CompanyName, timeAgo, useAction } from '../components/ui'
 
 export function ReviewQueue({ classId, submissions, companies, settings }: { classId: string; submissions: Submission[]; companies: Company[]; settings?: ClassSettings }) {
   const [filter, setFilter] = useState<'pending' | 'all'>('pending')
-  const list = submissions.filter((s) => filter === 'all' || s.status === 'pending')
+  // Oldest first, so nobody waits longest twice.
+  const list = submissions.filter((s) => filter === 'all' || s.status === 'pending').sort((a, b) => (filter === 'all' ? b.submittedAt - a.submittedAt : a.submittedAt - b.submittedAt))
+  const [single, setSingle] = useState(false)
+  const [skipped, setSkipped] = useState<string[]>([])
+  // Skipped builds come back after the others.
+  const queue = [...list.filter((s) => !skipped.includes(s.id)), ...list.filter((s) => skipped.includes(s.id))]
+  const shown = single ? queue.slice(0, 1) : list
   const plans = companies.flatMap((c) => Object.entries(c.plans ?? {}).filter(([, p]) => !p.approved).map(([lessonId, plan]) => ({ c, lessonId, plan })))
   return (
     <div>
@@ -31,12 +38,22 @@ export function ReviewQueue({ classId, submissions, companies, settings }: { cla
           <button className={`small ${filter === 'all' ? 'primary' : ''}`} onClick={() => setFilter('all')}>
             All submissions
           </button>
+          {list.length > 1 && (
+            <button className="small" aria-pressed={single} onClick={() => setSingle(!single)}>
+              {single ? 'Show the whole list' : 'One at a time'}
+            </button>
+          )}
+          {single && queue.length > 1 && (
+            <button className="small" onClick={() => setSkipped([...skipped.filter((x) => x !== queue[0].id), queue[0].id])}>
+              Skip for now ▶
+            </button>
+          )}
         </div>
         <span className="small muted">Approving a build awards its XP. Returning it asks for changes.</span>
       </div>
       {list.length === 0 && <div className="card flat center muted">🎉 Nothing waiting for review.</div>}
       <div className="stack">
-        {list.map((s) => (
+        {shown.map((s) => (
           <ReviewCard key={s.id} classId={classId} sub={s} company={companies.find((c) => c.id === s.companyId)} settings={settings} />
         ))}
       </div>
@@ -44,15 +61,26 @@ export function ReviewQueue({ classId, submissions, companies, settings }: { cla
   )
 }
 
+/** Comments used again and again. One tap adds them; edit them before sending. */
+const QUICK: { ok: boolean; label: string; text: string }[] = [
+  { ok: true, label: 'Works well', text: 'Your app works well. I tested every button.' },
+  { ok: true, label: 'Own idea', text: 'I like how you made this your own.' },
+  { ok: true, label: 'Next: bonus', text: 'Try the bonus quest next.' },
+  { ok: false, label: 'Missing part', text: 'One part is missing. Look at the ❌ items, fix them, and send it again.' },
+  { ok: false, label: 'Wrong file', text: 'This looks like a different project. Export this lesson\'s project and send it again.' },
+  { ok: false, label: 'Error', text: 'I got an error when I tapped a button. Test every button on your phone, then send it again.' },
+]
+
 function ReviewCard({ classId, sub, company, settings }: { classId: string; sub: Submission; company?: Company; settings?: ClassSettings }) {
   const raw = getLesson(sub.lessonId)
   const lesson = raw ? withXp(raw, settings) : undefined
   const builder = builderFor(settings)
   const [feedback, setFeedback] = useState(sub.feedback)
   const [bonus, setBonus] = useState(sub.bonusApproved || sub.claimsBonus)
+  const [rubric, setRubric] = useState<Rubric>(sub.rubric ?? {})
   const { busy, error, run } = useAction()
   const review = (status: 'approved' | 'returned') =>
-    run(() => backend.review(classId, sub.id, { status, feedback: feedback.trim(), bonusApproved: status === 'approved' && bonus }))
+    run(() => backend.review(classId, sub.id, { status, feedback: feedback.trim(), bonusApproved: status === 'approved' && bonus, rubric }))
   return (
     <div className="card">
       <div className="spread" style={{ marginBottom: 10 }}>
@@ -96,6 +124,14 @@ function ReviewCard({ classId, sub, company, settings }: { classId: string; sub:
           )}
         </div>
         <div>
+          <RubricEditor value={rubric} onChange={setRubric} />
+          <div className="row" style={{ gap: 4, margin: '10px 0 6px' }} role="group" aria-label="Quick comments">
+            {QUICK.map((q) => (
+              <button key={q.label} type="button" className="small ghost" title={q.text} onClick={() => setFeedback((f) => (f.includes(q.text) ? f : `${f.trim()} ${q.text}`.trim()))}>
+                {q.ok ? '👍' : '🔧'} {q.label}
+              </button>
+            ))}
+          </div>
           <label className="field">
             <span>Feedback for the company</span>
             <textarea rows={4} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="What worked well? What should they fix?" />

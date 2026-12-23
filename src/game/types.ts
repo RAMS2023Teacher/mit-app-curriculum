@@ -52,7 +52,7 @@ export interface Player {
   /** award key → XP paid. Each key can only be paid once. */
   awards: Record<string, number>
   log: { at: number; key: string; xp: number; label: string }[]
-  quizFirst: Record<string, { score: number; total: number; at: number }>
+  quizFirst: Record<string, { score: number; total: number; at: number; /** the choice picked for each question */ a?: number[] }>
   owned: Record<string, number>
   powerups: Record<string, number>
   shopLog: { at: number; item: string; price: number; label: string }[]
@@ -69,8 +69,30 @@ export interface Player {
     /** Time of the newest class gift already added to the bank. */
     gifts: number
   }
-  /** Lesson feedback counters (help requests per step, and later flags and ratings). */
-  fb?: Record<string, { help?: Record<string, number> }>
+  /** Lesson feedback: help requests per step, confusing flags, and the lesson rating. */
+  fb?: Record<string, LessonFeedback>
+}
+
+export type FlagReason = 'unclear' | 'broken' | 'hard' | 'easy' | 'other'
+export interface LessonFeedback {
+  /** "step:3" → times this student asked for help there */
+  help?: Record<string, number>
+  /** "step:3" or "quiz:1" (counted from 0) → why it was confusing */
+  flags?: Record<string, { reason: FlagReason; note: string; at: number }>
+  /** 1 (bad) to 5 (great) */
+  rating?: number
+  hardest?: string
+  change?: string
+  ratedAt?: number
+}
+export type FeedbackInput = { key: string; reason: FlagReason | ''; note: string } | { rating: number; hardest: string; change: string }
+
+/** One student's feedback for the teacher's report. */
+export interface FeedbackRow {
+  uid: string
+  fb: Record<string, LessonFeedback>
+  /** lessonId → first-try answers */
+  first: Record<string, number[]>
 }
 
 export type GameEvent =
@@ -80,6 +102,7 @@ export type GameEvent =
   | { t: 'ship'; lesson: string; bonus?: boolean }
   | { t: 'gift'; badge: string }
   | { t: 'check'; which: 'pre' | 'post' }
+  | { t: 'rate'; lesson: string }
 
 export interface GameOutcome {
   gained: { key: string; xp: number; label: string }[]

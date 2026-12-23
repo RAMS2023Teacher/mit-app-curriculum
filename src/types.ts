@@ -97,6 +97,12 @@ export interface Lesson {
   remix?: { title: string; spec: string; hints: string[] }
   /** "If your device can't…" fallbacks shown to students. */
   devices?: { need: string; fallback: string }[]
+  /** One question that uses the lesson's idea somewhere outside app building. Shown on the Ship it stage, never graded. */
+  apply?: QuizQuestion
+  /** An ungraded question from an earlier lesson, shown on the Mission stage. */
+  warmup?: { from: string; q: number }
+  /** The step whose blocks go on this lesson's block card, and what those blocks do. */
+  card?: { step: number; title: string; what: string }
   /** Capstone idea cards that are doable with what this path taught. */
   ideas?: { title: string; pitch: string; uses: string[]; stretch: string; markets?: string[] }[]
   /** Every student submits their own build (Solo Challenge). */
@@ -142,9 +148,13 @@ export interface ClassSettings {
   /** Where students build: MIT App Inventor (default) or the teacher's AppQuest site. */
   builder?: { kind: 'appinventor' | 'appquest'; url?: string; classCode?: string }
   /** 🧪 Skill Check: which of the two checks students can take right now. */
-  diag?: { pre?: boolean; post?: boolean }
+  diag?: { pre?: boolean; post?: boolean; /** Students must finish an open check before anything else. */ required?: boolean }
   /** lessonId → the teacher's own XP values for that lesson (otherwise the lesson's defaults) */
   xp?: Record<string, Lesson['xp']>
+  /** lessonId → a video the teacher picked (Google Drive, YouTube or Vimeo link) */
+  videos?: Record<string, string>
+  /** 'ten' = the 10-class unit (src/curriculum/unit.ts). Missing or 'full' = the full course, about 40 classes. */
+  unit?: 'ten' | 'full'
 }
 
 /** What the teacher shows on the projector Class Screen. */
@@ -246,6 +256,8 @@ export interface Member {
   email?: string
   companyId: string | null
   joinedAt: number
+  /** Simple mode: bigger words, one instruction per step, fewer quiz choices. Classmates never see this. */
+  simple?: boolean
 }
 
 export type LogoShape = 'circle' | 'shield' | 'hex' | 'square' | 'diamond' | 'star'
@@ -322,6 +334,29 @@ export interface AiaReport {
   checks: { label: string; passed: boolean }[]
 }
 
+/** 1 = just starting, 2 = getting there, 3 = got it, 4 = beyond */
+export interface Rubric {
+  works?: number
+  idea?: number
+  own?: number
+}
+
+/** 🐞 A problem report sent from inside the app. */
+export interface BugReport {
+  id: string
+  at: number
+  uid: string
+  name: string
+  role: Role
+  text: string
+  page: string
+  screen: string
+  browser: string
+  errors: string[]
+  /** When it was marked fixed, or 0. */
+  fixed: number
+}
+
 export type SubmissionStatus = 'pending' | 'approved' | 'returned'
 
 export interface Submission {
@@ -339,6 +374,8 @@ export interface Submission {
   status: SubmissionStatus
   feedback: string
   bonusApproved: boolean
+  /** Scores from 1 to 4, seen only by the company and the teacher. */
+  rubric?: Rubric
   submittedBy: string
   submittedByName: string
   submittedAt: number

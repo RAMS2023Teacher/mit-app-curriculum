@@ -8,6 +8,7 @@ import { TOOLS_LESSONS } from './lessons-tools'
 import { LAUNCH_LESSONS } from './lessons-launch'
 import { SOLO_LESSONS } from './lessons-solo'
 import { TREE } from './tree'
+import { EXTRAS } from './extras'
 
 export const ALL_LESSONS: Lesson[] = [
   ...CORE_LESSONS,
@@ -18,7 +19,7 @@ export const ALL_LESSONS: Lesson[] = [
   ...TOOLS_LESSONS,
   ...LAUNCH_LESSONS,
   ...SOLO_LESSONS,
-]
+].map((l) => ({ ...l, ...EXTRAS[l.id] }))
 
 const byId = new Map(ALL_LESSONS.map((l) => [l.id, l]))
 

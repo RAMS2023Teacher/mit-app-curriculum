@@ -7,6 +7,7 @@ import './styles/pitch.css'
 import './styles/classroom.css'
 import './styles/shop.css'
 import './styles/display.css'
+import './styles/extras.css'
 import './lib/display'
 import App from './App.tsx'
 
