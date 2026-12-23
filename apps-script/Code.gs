@@ -560,7 +560,8 @@ var Game = (function () {
       const total = L.quiz.length
       const passed = (score / total) * 100 >= (ctx.passPercent || 70)
       const firstTry = !p.quizFirst[ev.lesson]
-      if (firstTry) p.quizFirst[ev.lesson] = { score: score, total: total, at: ctx.now }
+      // The first try's answers are kept once, for the teacher's lesson feedback report.
+      if (firstTry) p.quizFirst[ev.lesson] = { score: score, total: total, at: ctx.now, a: a.map(Number) }
       if (passed) award(p, 'quiz:' + ev.lesson, m.xp.quiz, 'Quiz passed: ' + name, out)
       if (score === total) {
         award(p, 'perfect:' + ev.lesson, m.xp.perfect, 'Perfect quiz: ' + name, out)
@@ -578,6 +579,10 @@ var Game = (function () {
       // 🧪 Skill Check: the same XP for finishing, whatever the score. It is never a grade.
       if (!ctx.trusted) fail('Take the Skill Check to earn that.')
       award(p, 'check:' + (ev.which === 'post' ? 'post' : 'pre'), 40, 'Skill Check done', out)
+    } else if (ev.t === 'rate') {
+      // Rating a lesson pays the same small XP whatever the rating says.
+      if (!ctx.trusted) fail('Rate the lesson to earn that.')
+      award(p, 'rate:' + ev.lesson, 10, 'Thanks for your feedback: ' + name, out)
     } else if (ev.t !== 'avatar') {
       fail('Unknown event.')
     }
@@ -645,8 +650,8 @@ var Game = (function () {
     if (have < price) fail('You need ' + (price - have) + ' more XP to buy that.')
     p.spent += price
     if (item.indexOf('part:') === 0) p.owned[item] = now
-    if (p.goal === item) delete p.goal
     else p.powerups[item.slice(8)] = (p.powerups[item.slice(8)] || 0) + 1
+    if (p.goal === item) delete p.goal
     p.shopLog.unshift({ at: now, item: item, price: price, label: label })
     if (p.shopLog.length > 30) p.shopLog.length = 30
     return { price: price, label: label }
@@ -757,7 +762,69 @@ var Game = (function () {
     const won = Object.keys(m.parts).filter(function (k) { return m.parts[k].rule.type === 'game' && before.indexOf(k) === -1 && unlocked(p, k, m) })
     return { game: run.game, score: score, best: rec.best, dayBest: rec.dayBest, newBest: newBest, won: won }
   }
-  return { newPlayer, arcadeOf, levelOf, spendable, hasBadge, stats, applyEvent, unlocked, howToGet, buy, defaultAvatar, setAvatar, setGoal, gameUnlocked, raceSeconds, creditGifts, arcadeStart, arcadeFinish }
+
+  // ---------------------------------------------------------------- lesson feedback and problem reports
+
+  /** Why a step or question was confusing. The page shows the words; only these ids are stored. */
+  const FLAG_REASONS = ['unclear', 'broken', 'hard', 'easy', 'other']
+
+  function short(v, max) {
+    return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max)
+  }
+
+  /**
+   * Save one piece of lesson feedback on a player. fb is one of:
+   *   { key: 'step:3' | 'quiz:1', reason, note }  flag that place as confusing (reason '' removes the flag)
+   *   { rating: 1-5, hardest, change }            rate the lesson
+   */
+  function saveFeedback(p, lesson, fb, m, now) {
+    const L = m.lessons[lesson]
+    if (!L) fail('Unknown lesson.')
+    const all = p.fb || (p.fb = {})
+    const f = all[lesson] || (all[lesson] = {})
+    if (fb && fb.key !== undefined) {
+      const hit = /^(step|quiz):(\d{1,2})$/.exec(String(fb.key))
+      if (!hit || Number(hit[2]) >= (hit[1] === 'step' ? L.steps : L.quiz.length)) fail('Unknown step.')
+      f.flags = f.flags || {}
+      if (!fb.reason) delete f.flags[fb.key]
+      else {
+        if (FLAG_REASONS.indexOf(fb.reason) === -1) fail('Pick a reason.')
+        f.flags[fb.key] = { reason: fb.reason, note: short(fb.note, 140), at: now }
+      }
+    } else {
+      const r = Math.round(Number(fb && fb.rating))
+      if (!(r >= 1 && r <= 5)) fail('Pick a face first.')
+      f.rating = r
+      f.hardest = short(fb.hardest, 40)
+      f.change = short(fb.change, 140)
+      f.ratedAt = now
+    }
+    return f
+  }
+
+  /**
+   * Add a problem report to the list. `doc` is { items: [] }. Five a day per person; the list stays small enough
+   * for one sheet cell by dropping fixed reports first, then the oldest ones.
+   */
+  function addBug(doc, bug, now, id) {
+    const items = doc.items || (doc.items = [])
+    const text = short(bug.text, 400)
+    if (text.length < 5) fail('Tell us what went wrong in a few words.')
+    if (items.filter(function (b) { return b.uid === bug.uid && now - b.at < 86400000 }).length >= 5) fail('You already sent 5 reports today. Tell your teacher in person.')
+    items.push({
+      id: id, at: now, uid: bug.uid, name: short(bug.name, 40), role: bug.role === 'teacher' ? 'teacher' : 'student',
+      text: text, page: short(bug.page, 120), screen: short(bug.screen, 20), browser: short(bug.browser, 160),
+      errors: (Array.isArray(bug.errors) ? bug.errors : []).slice(-3).map(function (e) { return short(e, 160) }),
+      fixed: 0,
+    })
+    while (items.length > 1 && JSON.stringify(doc).length > 40000) {
+      let i = 0
+      while (i < items.length - 1 && !items[i].fixed) i++
+      items.splice(items[i].fixed ? i : 0, 1)
+    }
+    return doc
+  }
+  return { newPlayer, arcadeOf, levelOf, spendable, hasBadge, stats, applyEvent, unlocked, howToGet, buy, defaultAvatar, setAvatar, setGoal, gameUnlocked, raceSeconds, creditGifts, arcadeStart, arcadeFinish, saveFeedback, addBug }
 })()
 // </game-rules>
 
@@ -954,6 +1021,8 @@ var MODES_ = {
   myInvest: 'read',
   diagMine: 'read',
   diagAll: 'read',
+  feedbackAll: 'read',
+  bugList: 'read',
   translate: 'slow',
   roundClose: 'slow',
   crTracking: 'slow',
@@ -1099,7 +1168,7 @@ var API_ = {
     if (patch.name != null) c.name = clean_(patch.name, 80)
     if (patch.settings) {
       c.settings = patch.settings
-      if (c.settings.diag) c.settings.diag = { pre: c.settings.diag.pre === true, post: c.settings.diag.post === true }
+      if (c.settings.diag) c.settings.diag = { pre: c.settings.diag.pre === true, post: c.settings.diag.post === true, required: c.settings.diag.required === true }
       var bd = c.settings.builder
       if (bd) {
         // Shown to every student as a link, so only a plain https address and a short code are kept.
@@ -1143,6 +1212,11 @@ var API_ = {
       })
     } else {
       subs = subs.filter(function (s) { return s.companyId === mine.companyId })
+      // Simple mode is between the student and the teacher. Classmates never see who uses it.
+      members = members.map(function (m) {
+        if (m.uid !== me) delete m.simple
+        return m
+      })
     }
     return {
       cls: b.cls,
@@ -1208,6 +1282,68 @@ var API_ = {
       u.classIds = u.classIds.filter(function (x) { return x !== cid })
       db.set('users/' + uid, u)
     }
+  },
+
+  /** Teacher: Simple mode for one student (bigger words, one instruction per step, fewer quiz choices). */
+  setSimple: function (db, me, email, cid, uid, on) {
+    assert_(isTeacherOf_(db, me, cid), 'Only the teacher can change this.')
+    var m = db.get('members/' + cid + '/' + uid)
+    assert_(m, 'That student is not in this class.')
+    if (on) m.simple = true
+    else delete m.simple
+    db.set('members/' + cid + '/' + uid, m)
+  },
+
+  // ------------------------------------------------------------ lesson feedback and problem reports
+
+  /** 🤔 A student flags a confusing step or question, or rates a lesson. */
+  feedback: function (db, me, email, cid, lesson, fb) {
+    assert_(isMember_(db, me, cid), 'You are not in this class.')
+    var m = manifest_()
+    var player = player_(db, cid, me)
+    lesson = clean_(lesson, 40)
+    fb = fb || {}
+    Game.saveFeedback(player, lesson, fb, m, Date.now())
+    var outs = fb.key === undefined ? [Game.applyEvent(player, { t: 'rate', lesson: lesson }, m, { now: Date.now(), trusted: true })] : []
+    db.set('players/' + cid + '/' + me, player)
+    return gameResult_(player, outs)
+  },
+
+  /** Teacher: the whole class's feedback and first-try quiz answers. */
+  feedbackAll: function (db, me, email, cid) {
+    assert_(isTeacherOf_(db, me, cid), 'Only the teacher can see this.')
+    return db.list('players/' + cid + '/').map(function (p) {
+      var first = {}
+      for (var k in p.quizFirst || {}) if (p.quizFirst[k].a) first[k] = p.quizFirst[k].a
+      return { uid: p.uid, fb: p.fb || {}, first: first }
+    })
+  },
+
+  /** 🐞 Anyone signed in can report a problem with the app. */
+  bugReport: function (db, me, email, bug) {
+    var u = user_(db, me)
+    bug = bug || {}
+    var doc = Game.addBug(
+      db.get('bugs/all') || { items: [] },
+      { uid: me, name: u.name, role: u.role, text: bug.text, page: bug.page, screen: bug.screen, browser: bug.browser, errors: bug.errors },
+      Date.now(),
+      id_(),
+    )
+    db.set('bugs/all', doc)
+  },
+
+  bugList: function (db, me, email) {
+    assert_(isTeacherEmail_(email), 'Only teachers can see this.')
+    return ((db.get('bugs/all') || {}).items || []).reverse()
+  },
+
+  bugSet: function (db, me, email, id, action) {
+    assert_(isTeacherEmail_(email), 'Only teachers can change this.')
+    var doc = db.get('bugs/all') || { items: [] }
+    if (action === 'delete') doc.items = doc.items.filter(function (b) { return b.id !== id })
+    else doc.items.forEach(function (b) { if (b.id === id) b.fixed = action === 'fixed' ? Date.now() : 0 })
+    db.set('bugs/all', doc)
+    return doc.items.slice().reverse()
   },
 
   createCompany: function (db, me, email, cid, data) {
@@ -1540,6 +1676,14 @@ var API_ = {
     s.status = rev.status === 'approved' ? 'approved' : 'returned'
     s.feedback = clean_(rev.feedback, 2000)
     s.bonusApproved = s.status === 'approved' && !!rev.bonusApproved
+    // Rubric scores stay on the submission (seen by the company and the teacher), never on the class-wide approval.
+    var rub = {}
+    ;['works', 'idea', 'own'].forEach(function (k) {
+      var n = Math.round(Number((rev.rubric || {})[k]))
+      if (n >= 1 && n <= 4) rub[k] = n
+    })
+    if (Object.keys(rub).length) s.rubric = rub
+    else delete s.rubric
     s.reviewedAt = Date.now()
     db.set('submissions/' + cid + '/' + sid, s)
     var m = manifest_()

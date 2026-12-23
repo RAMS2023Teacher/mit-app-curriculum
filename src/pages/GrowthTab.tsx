@@ -8,9 +8,8 @@ import { ask } from '../components/confirm'
 import { useAction } from '../components/ui'
 import { ALIGNMENT } from '../curriculum/alignment'
 import { getLesson } from '../curriculum'
-import { DIAGNOSTIC } from '../curriculum/diagnostic'
 import { getStandard, STANDARDS } from '../curriculum/standards'
-import { buildReport, pct, reportCsv, type StandardRow, type Which } from '../lib/diag'
+import { buildReport, pct, questionsFor, reportCsv, type StandardRow, type Which } from '../lib/diag'
 import type { DiagRecord } from '../types'
 
 type Data = ReturnType<typeof useClassData>
@@ -47,7 +46,8 @@ export function GrowthTab({ data }: { data: Data }) {
     load().catch(() => setRecords([]))
   }, [load])
 
-  const rep = useMemo(() => buildReport(records ?? [], members.map((m) => m.uid)), [records, members])
+  const questions = useMemo(() => questionsFor(c.settings), [c.settings])
+  const rep = useMemo(() => buildReport(records ?? [], members.map((m) => m.uid), questions), [records, members, questions])
   const names = useMemo(() => Object.fromEntries(members.map((m) => [m.uid, m.name])), [members])
   const uncovered = useMemo(() => STANDARDS.filter((s) => lessonsFor(s.code).length === 0), [])
 
@@ -84,7 +84,7 @@ export function GrowthTab({ data }: { data: Data }) {
       <div className="card no-print">
         <h2 style={{ marginTop: 0 }}>🧪 Skill Check</h2>
         <p className="muted small" style={{ marginTop: 0 }}>
-          The same {DIAGNOSTIC.length} questions before and after the unit, each tied to a Massachusetts DLCS standard. About 15 minutes. One try each. Students get 40 XP for
+          The same {questions.length} questions before and after the unit, each tied to a Massachusetts DLCS standard. About {Math.ceil((questions.length * 45) / 60)} minutes. One try each. Students get 40 XP for
           finishing, whatever they score. It is never a grade.
         </p>
         <div className="grid cols-2">
@@ -102,6 +102,18 @@ export function GrowthTab({ data }: { data: Data }) {
             </div>
           ))}
         </div>
+        <label className="row small" style={{ gap: 8, marginTop: 12, fontWeight: 800 }}>
+          <input
+            type="checkbox"
+            checked={!!open.required}
+            disabled={busy}
+            onChange={(e) => {
+              const required = e.target.checked
+              void run(() => backend.updateClass(c.id, { settings: { ...c.settings, diag: { ...open, required } } }))
+            }}
+          />
+          Students must finish an open check before they can do anything else in the class
+        </label>
         <div className="row" style={{ marginTop: 12 }}>
           <button className="small" onClick={() => setShowQs(!showQs)}>
             {showQs ? 'Hide the questions' : 'See the questions and answers'}
@@ -118,7 +130,7 @@ export function GrowthTab({ data }: { data: Data }) {
         </div>
         {showQs && (
           <ol className="check-key">
-            {DIAGNOSTIC.map((q) => (
+            {questions.map((q) => (
               <li key={q.id}>
                 <b>{q.q}</b> <span className="chip">{q.standard}</span>
                 {q.code && <pre className="check-code">{q.code}</pre>}

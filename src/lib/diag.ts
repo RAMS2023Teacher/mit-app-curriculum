@@ -1,11 +1,16 @@
 // Scoring and the class growth report for the 🧪 Skill Check (pre and post).
 import { DIAGNOSTIC, DIAG_STANDARDS, type DiagQuestion } from '../curriculum/diagnostic'
-import type { DiagAttempt, DiagRecord } from '../types'
+import { UNIT_CHECK, isShort } from '../curriculum/unit'
+import type { ClassSettings, DiagAttempt, DiagRecord } from '../types'
 
 export type Which = 'pre' | 'post'
 
 export const scoreOf = (a: DiagAttempt | undefined, qs: DiagQuestion[] = DIAGNOSTIC) =>
   a ? qs.reduce((n, q) => n + (a.answers[q.id] === q.answer ? 1 : 0), 0) : 0
+
+/** The questions this class gets: the 10-class unit leaves out what it does not teach. */
+export const questionsFor = (settings?: ClassSettings | null): DiagQuestion[] =>
+  isShort(settings) ? DIAGNOSTIC.filter((q) => UNIT_CHECK.includes(q.id)) : DIAGNOSTIC
 
 export const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0)
 
@@ -72,8 +77,8 @@ export interface Report {
   students: StudentRow[]
 }
 
-export function buildReport(records: DiagRecord[], uids: string[]): Report {
-  const total = DIAGNOSTIC.length
+export function buildReport(records: DiagRecord[], uids: string[], all: DiagQuestion[] = DIAGNOSTIC): Report {
+  const total = all.length
   const byUid = new Map(records.map((r) => [r.uid, r]))
   const recs = uids.map((u) => byUid.get(u) ?? { uid: u })
   const pres = recs.filter((r) => r.pre)
@@ -88,8 +93,8 @@ export function buildReport(records: DiagRecord[], uids: string[]): Report {
     return pct(took.reduce((n, r) => n + scoreOf(r[w], qs), 0), took.length * qs.length)
   }
 
-  const standards = DIAG_STANDARDS.map((code): StandardRow => {
-    const qs = DIAGNOSTIC.filter((q) => q.standard === code)
+  const standards = DIAG_STANDARDS.filter((code) => all.some((q) => q.standard === code)).map((code): StandardRow => {
+    const qs = all.filter((q) => q.standard === code)
     const pre = rate(recs, 'pre', qs)
     const post = rate(recs, 'post', qs)
     // Growth compares the same students, so one absent student cannot fake a gain or a drop.
@@ -102,7 +107,7 @@ export function buildReport(records: DiagRecord[], uids: string[]): Report {
     return { code, questions: qs.length, pre, post, change, flag }
   })
 
-  const items = DIAGNOSTIC.map((q): ItemRow => {
+  const items = all.map((q): ItemRow => {
     const took = recs.filter((r) => r[latest])
     const picks = new Map<number, number>()
     for (const r of took) {
@@ -120,8 +125,8 @@ export function buildReport(records: DiagRecord[], uids: string[]): Report {
   })
 
   const students = recs.map((r): StudentRow => {
-    const pre = r.pre ? scoreOf(r.pre) : null
-    const post = r.post ? scoreOf(r.post) : null
+    const pre = r.pre ? scoreOf(r.pre, all) : null
+    const post = r.post ? scoreOf(r.post, all) : null
     const target = pre !== null ? targetFor(pre, total) : null
     return { uid: r.uid, pre, post, growth: pre !== null && post !== null ? post - pre : null, target, met: target !== null && post !== null ? post >= target : null }
   })
@@ -130,10 +135,10 @@ export function buildReport(records: DiagRecord[], uids: string[]): Report {
     total,
     taken: { pre: pres.length, post: posts.length, both: both.length },
     avg: {
-      pre: mean(pres.map((r) => pct(scoreOf(r.pre), total))),
-      post: mean(posts.map((r) => pct(scoreOf(r.post), total))),
-      matchedPre: mean(both.map((r) => pct(scoreOf(r.pre), total))),
-      matchedPost: mean(both.map((r) => pct(scoreOf(r.post), total))),
+      pre: mean(pres.map((r) => pct(scoreOf(r.pre, all), total))),
+      post: mean(posts.map((r) => pct(scoreOf(r.post, all), total))),
+      matchedPre: mean(both.map((r) => pct(scoreOf(r.pre, all), total))),
+      matchedPost: mean(both.map((r) => pct(scoreOf(r.post, all), total))),
     },
     met: students.filter((s) => s.met).length,
     standards,

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { ClassSettings, Company } from '../types'
 import { xpOf } from '../lib/xp'
 import { BRANCHES, TREE } from '../curriculum/tree'
+import { inUnit } from '../curriculum/unit'
 import { TRACK_INFO, getLesson } from '../curriculum'
 import { STATUS_LABEL, type CompanyProgress, type NodeStatus } from '../lib/progress'
 import { LogoGlyph } from './Logo'
@@ -185,9 +186,11 @@ export function Tree({ companies, progress, viewerCompanyId, showCounts, onSelec
           const locked = st === 'locked'
           const faded = st === 'not-taken'
           const fill = st === null || st === 'complete' || !locked ? color : 'var(--panel-2)'
-          const r = n.optional ? R - 6 : R
+          // In the 10-class unit, lessons after Pitch Day are drawn like side quests.
+          const later = !n.optional && !inUnit(n.lessonId, settings)
+          const r = n.optional || later ? R - 6 : R
           const count = showCounts ? completedCount(n.lessonId) : 0
-          const sub = st ? STATUS_LABEL[st] : n.optional ? 'Optional side quest' : `${xpOf(lesson, settings).quiz + xpOf(lesson, settings).build} XP`
+          const sub = later && (st === 'locked' || st === null) ? 'After Pitch Day' : st ? STATUS_LABEL[st] : n.optional ? 'Optional side quest' : `${xpOf(lesson, settings).quiz + xpOf(lesson, settings).build} XP`
           return (
             <g
               key={n.lessonId}
@@ -210,9 +213,9 @@ export function Tree({ companies, progress, viewerCompanyId, showCounts, onSelec
                 fill={fill}
                 stroke={st === 'complete' ? 'var(--go-edge)' : 'var(--outline)'}
                 strokeWidth="4"
-                strokeDasharray={n.optional ? '5 4' : undefined}
+                strokeDasharray={n.optional || later ? '5 4' : undefined}
               />
-              <text y="2" textAnchor="middle" dominantBaseline="middle" fontSize={n.optional ? 20 : 26} opacity={locked ? 0.45 : 1}>
+              <text y="2" textAnchor="middle" dominantBaseline="middle" fontSize={n.optional || later ? 20 : 26} opacity={locked ? 0.45 : 1}>
                 {locked ? '🔒' : lesson.icon}
               </text>
               {st === 'complete' && (

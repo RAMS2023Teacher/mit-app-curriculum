@@ -4,9 +4,9 @@ import { DEFAULT_SETTINGS, approvalId, isBetter, makeCode, type Backend, type Un
 import { getLesson } from '../curriculum'
 import { addDays, nextClassDay, todayYmd } from '../lib/due'
 import { MANIFEST } from '../game/manifest'
-import { applyEvent, arcadeFinish, arcadeStart, buy as buyItem, creditGifts, newPlayer, setAvatar, setGoal } from '../game/rules.js'
+import { addBug, applyEvent, arcadeFinish, arcadeStart, buy as buyItem, creditGifts, newPlayer, saveFeedback, setAvatar, setGoal } from '../game/rules.js'
 import type { GameOutcome, GameResult, Player } from '../game/types'
-import type { FundingRound, HelpRequest, QuizResult } from '../types'
+import type { BugReport, FundingRound, HelpRequest, QuizResult } from '../types'
 
 /** Demo backend: everything lives in this browser's localStorage. Open two tabs
  *  (one as the teacher, one as a student) and they stay in sync. */
@@ -23,13 +23,14 @@ interface DB {
   idle: Record<string, Record<string, number>>
   rounds: Record<string, Record<string, FundingRound>>
   diag?: Record<string, Record<string, DiagRecord>>
+  bugs?: { items: BugReport[] }
   /** classId → roundId → uid (or 'shark') → companyId → dollars */
   invest: Record<string, Record<string, Record<string, Record<string, number>>>>
 }
 
 const KEY = 'appventure-demo-db'
 const SESSION_KEY = 'appventure-demo-user'
-const VERSION = 8
+const VERSION = 9
 
 const id = () => Math.random().toString(36).slice(2, 10)
 
@@ -67,9 +68,26 @@ export interface DemoBackend extends Backend {
   reset(): void
 }
 
-export function createLocalBackend(): DemoBackend {
-  let db: DB = load()
-  let currentUid: string | null = safeGet(SESSION_KEY)
+/**
+ * 👀 Student view: the sample class with the teacher's own class name, settings and assignments.
+ * It lives in memory only, so nothing the teacher does there is saved or sent anywhere.
+ */
+export function createPreviewBackend(real: ClassRoom, uid: string): DemoBackend {
+  const db = JSON.parse(JSON.stringify(seed()).replaceAll('demo-class', real.id)) as DB
+  const c = db.classes[real.id]
+  c.name = real.name
+  c.teacherName = real.teacherName
+  c.settings = structuredClone(real.settings)
+  c.assignments = structuredClone(real.assignments ?? {})
+  c.arcadeUntil = real.arcadeUntil
+  db.diag = {}
+  return createLocalBackend({ db, uid })
+}
+
+/** `memory` keeps everything in this page only: nothing is read from or written to the browser's storage. */
+export function createLocalBackend(memory?: { db: DB; uid: string }): DemoBackend {
+  let db: DB = memory ? memory.db : load()
+  let currentUid: string | null = memory ? memory.uid : safeGet(SESSION_KEY)
   const listeners = new Set<() => void>()
 
   function load(): DB {
@@ -85,6 +103,7 @@ export function createLocalBackend(): DemoBackend {
     return seed()
   }
   function save() {
+    if (memory) return emit()
     try {
       localStorage.setItem(KEY, JSON.stringify(db))
     } catch {
@@ -96,7 +115,7 @@ export function createLocalBackend(): DemoBackend {
     listeners.forEach((l) => l())
   }
   window.addEventListener('storage', (e) => {
-    if (e.key === KEY) {
+    if (e.key === KEY && !memory) {
       db = load()
       emit()
     }
@@ -212,7 +231,12 @@ export function createLocalBackend(): DemoBackend {
       }, cb)
     },
     watchMembers(classId, cb) {
-      return watch(() => Object.values(db.members[classId] ?? {}).sort((a, b) => a.name.localeCompare(b.name)), cb)
+      return watch(() => {
+        const teacher = db.classes[classId]?.teacherId === currentUid
+        return Object.values(db.members[classId] ?? {})
+          .map((m) => (teacher || m.uid === currentUid ? m : { ...m, simple: undefined }))
+          .sort((a, b) => a.name.localeCompare(b.name))
+      }, cb)
     },
     async removeMember(classId, uid) {
       const m = db.members[classId]?.[uid]
@@ -452,6 +476,45 @@ export function createLocalBackend(): DemoBackend {
         delete db.diag?.[classId]?.[uid]?.[which]
         save()
       },
+    },
+    feedback: {
+      async save(classId, lessonId, fb) {
+        const p = playerOf(classId, me().uid)
+        saveFeedback(p, lessonId, fb, MANIFEST, Date.now())
+        const outs = 'key' in fb ? [] : [applyEvent(p, { t: 'rate', lesson: lessonId }, MANIFEST, { now: Date.now(), trusted: true })]
+        save()
+        return mergeOuts(p, outs)
+      },
+      async all(classId) {
+        return structuredClone(
+          Object.values(db.players[classId] ?? {}).map((p) => ({
+            uid: p.uid,
+            fb: p.fb ?? {},
+            first: Object.fromEntries(Object.entries(p.quizFirst).flatMap(([k, q]) => (q.a ? [[k, q.a]] : []))),
+          })),
+        )
+      },
+      async reportBug(bug) {
+        const u = me()
+        db.bugs = addBug(db.bugs ?? { items: [] }, { ...bug, uid: u.uid, name: u.name, role: u.role ?? 'student' }, Date.now(), id())
+        save()
+      },
+      async bugs() {
+        return structuredClone(db.bugs?.items ?? []).reverse()
+      },
+      async setBug(bugId, action) {
+        const items = db.bugs?.items ?? []
+        db.bugs = { items: action === 'delete' ? items.filter((b) => b.id !== bugId) : items.map((b) => (b.id === bugId ? { ...b, fixed: action === 'fixed' ? Date.now() : 0 } : b)) }
+        save()
+        return structuredClone(db.bugs.items).reverse()
+      },
+    },
+    async setSimple(classId, uid, on) {
+      const m = db.members[classId]?.[uid]
+      if (!m) return
+      if (on) m.simple = true
+      else delete m.simple
+      save()
     },
     pitch: {
       watchRounds(classId, cb) {
@@ -710,6 +773,7 @@ export function createLocalBackend(): DemoBackend {
     },
     switchUser(uid) {
       currentUid = uid
+      if (memory) return emit()
       try {
         if (uid) localStorage.setItem(SESSION_KEY, uid)
         else localStorage.removeItem(SESSION_KEY)
@@ -976,6 +1040,16 @@ function seed(): DB {
     'core-conditionals': { due: iso(2), at: now - 10 * day },
     'core-loops': { due: iso(9), at: now - 3 * day },
   }
+  // Lesson feedback, so the Feedback tab has something to show.
+  const fb = (uid: string, lesson: string, f: NonNullable<Player['fb']>[string]) => {
+    const p = (db.players['demo-class'][uid] ??= newPlayer(uid))
+    ;(p.fb ??= {})[lesson] = f
+  }
+  fb('s-ava', 'core-loops', { rating: 4, hardest: 'step:2', change: 'Show the finished countdown first', ratedAt: now - 5 * day })
+  fb('s-liam', 'core-loops', { rating: 3, hardest: 'step:2', change: '', ratedAt: now - 5 * day, flags: { 'step:2': { reason: 'unclear', note: 'Which blank is the number?', at: now - 6 * day } } })
+  fb('s-mia', 'core-loops', { rating: 5, hardest: '', change: '', ratedAt: now - 4 * day, flags: { 'step:2': { reason: 'hard', note: '', at: now - 5 * day } } })
+  fb('s-eli', 'core-loops', { help: { 'step:2': 2 }, flags: { 'step:2': { reason: 'broken', note: 'It keeps counting below zero', at: now - day } } })
+  fb('s-zoe', 'core-lists', { flags: { 'quiz:1': { reason: 'unclear', note: '', at: now - day } } })
   // 🧪 Skill Check: everyone took the pre check, most took the post check.
   db.diag = { 'demo-class': {} }
   db.classes['demo-class'].settings.diag = { pre: false, post: true }

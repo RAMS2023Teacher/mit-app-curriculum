@@ -115,7 +115,7 @@ function call<T>(method: string, ...args: unknown[]): Promise<T> {
 }
 
 // ---- reads asked for in the same moment travel together in one trip
-const READS = new Set(['me', 'myClasses', 'snapshot', 'player', 'desk', 'myInvest', 'diagMine', 'diagAll'])
+const READS = new Set(['me', 'myClasses', 'snapshot', 'player', 'desk', 'myInvest', 'diagMine', 'diagAll', 'feedbackAll', 'bugList'])
 let pendingReads: { method: string; args: unknown[]; resolve: (v: unknown) => void; reject: (e: unknown) => void }[] = []
 function read<T>(method: string, ...args: unknown[]): Promise<T> {
   if (!READS.has(method)) return call<T>(method, ...args)
@@ -429,6 +429,14 @@ export function createAppsScriptBackend(): Backend {
       all: (cid) => read('diagAll', cid),
       reset: (cid, uid, which) => call('diagReset', cid, uid, which),
     },
+    feedback: {
+      save: (cid, lessonId, fb) => play(cid, 'feedback', lessonId, fb),
+      all: (cid) => read('feedbackAll', cid),
+      reportBug: (bug) => call('bugReport', bug),
+      bugs: () => read('bugList'),
+      setBug: (id, action) => call('bugSet', id, action),
+    },
+    setSimple: (cid, uid, on) => writeClass(cid, 'setSimple', uid, on),
     pitch: {
       watchRounds: (cid, cb) => watchSnap(cid, (s) => s.rounds ?? [], cb),
       mine: (cid) => read('myInvest', cid),

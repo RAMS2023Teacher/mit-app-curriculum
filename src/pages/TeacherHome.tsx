@@ -7,6 +7,14 @@ import type { DataInfo } from '../data/backend'
 import { timeAgo } from '../components/ui'
 import { useAction } from '../components/ui'
 import { CourseList } from './ClassroomTab'
+import { DEFAULT_SETTINGS } from '../data/backend'
+import { bugsMarkdown } from '../lib/report'
+import { copyText } from '../lib/copy'
+import type { BugReport } from '../types'
+
+/** New classes follow the 10-class unit and start with the Skill Check. */
+const startUnit = (classId: string) =>
+  backend.updateClass(classId, { settings: { ...DEFAULT_SETTINGS, unit: 'ten', ...(backend.diag ? { diag: { pre: true, post: false, required: true } } : {}) } })
 
 export function TeacherHome() {
   const classes = useWatch<ClassRoom[]>((cb) => backend.watchMyClasses(cb), [])
@@ -17,9 +25,17 @@ export function TeacherHome() {
     <div className="page">
       <div className="spread">
         <h1>My classes</h1>
-        <Link to="/lessons" className="btn">
-          📚 Review the curriculum
-        </Link>
+        <div className="row">
+          <Link to="/review" className="btn gold">
+            📥 Review all classes
+          </Link>
+          <Link to="/unit" className="btn">
+            🗓 Unit plan
+          </Link>
+          <Link to="/lessons" className="btn">
+            📚 Lessons
+          </Link>
+        </div>
       </div>
       <div className="grid cols-3">
         {classes?.map((c) => (
@@ -36,6 +52,7 @@ export function TeacherHome() {
             if (!name.trim()) return
             run(async () => {
               const c = await backend.createClass(name.trim())
+              await startUnit(c.id)
               nav(`/class/${c.id}`)
             })
           }}
@@ -48,13 +65,65 @@ export function TeacherHome() {
           <button className="primary" disabled={busy || !name.trim()}>
             Create class
           </button>
+          <p className="small muted" style={{ margin: '8px 0 0' }}>
+            Starts on the 10-class unit with the Skill Check open. You can change both.
+          </p>
           {error && <p className="error">{error}</p>}
         </form>
       </div>
       {classes?.length === 0 && <p className="muted">Create your first class, then share its join code with students.</p>}
       {backend.classroom && <ImportFromClassroom />}
+      {backend.feedback && <Problems />}
       {backend.storage && <YourData />}
     </div>
+  )
+}
+
+/** 🐞 Problem reports from students and teachers, newest first. */
+function Problems() {
+  const [bugs, setBugs] = useState<BugReport[] | null>(null)
+  const [copied, setCopied] = useState(false)
+  const { busy, error, run } = useAction()
+  useEffect(() => {
+    void run(async () => setBugs(await backend.feedback!.bugs()))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const set = (id: string, action: 'fixed' | 'open' | 'delete') => void run(async () => setBugs(await backend.feedback!.setBug(id, action)))
+  const open = (bugs ?? []).filter((b) => !b.fixed).length
+  return (
+    <details className="card more" style={{ marginTop: 20 }}>
+      <summary>🐞 Problem reports {open > 0 && <span className="badge-count">{open}</span>}</summary>
+      {error && <p className="error">{error}</p>}
+      {bugs?.length === 0 && <p className="muted">None. Anyone can send one with the 🐞 button at the top of the page.</p>}
+      {!!bugs?.length && (
+        <>
+          <button className="small" style={{ margin: '10px 0' }} disabled={!open} onClick={() => void copyText(bugsMarkdown(bugs)).then(setCopied)}>
+            {copied ? 'Copied ✓' : 'Copy open reports (no names)'}
+          </button>
+          <ul className="bug-list">
+            {bugs.map((b) => (
+              <li key={b.id} className={b.fixed ? 'fixed' : ''}>
+                <div translate="no">
+                  <b>{b.text}</b>
+                </div>
+                <div className="small muted">
+                  {b.name || 'Someone'} · {timeAgo(b.at)} · {b.page || '/'} · {b.screen}
+                  {b.errors.length > 0 && ` · ${b.errors[b.errors.length - 1]}`}
+                </div>
+                <div className="row" style={{ gap: 6, marginTop: 6 }}>
+                  <button className="small" disabled={busy} onClick={() => set(b.id, b.fixed ? 'open' : 'fixed')}>
+                    {b.fixed ? 'Open again' : '✓ Mark fixed'}
+                  </button>
+                  <button className="small ghost" disabled={busy} onClick={() => set(b.id, 'delete')}>
+                    Delete
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </details>
   )
 }
 
@@ -84,6 +153,7 @@ function ImportFromClassroom() {
             onPick={(c) =>
               void run(async () => {
                 const r = await backend.classroom!.importCourse(c.id)
+                await startUnit(r.classId)
                 nav(`/class/${r.classId}`)
               })
             }

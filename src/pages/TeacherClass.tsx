@@ -11,6 +11,8 @@ import { CompanyName, useAction } from '../components/ui'
 import { ReviewQueue } from './ReviewQueue'
 import { ClassroomTab } from './ClassroomTab'
 import { GrowthTab } from './GrowthTab'
+import { FeedbackTab } from './FeedbackTab'
+import { setPreview } from '../data'
 import { ArcadeControls } from '../components/ArcadeControls'
 import { usePlayers } from '../game/hooks'
 import { MANIFEST } from '../game/manifest'
@@ -19,7 +21,7 @@ import { Buddy } from '../components/Buddy'
 import { backend as dataBackend } from '../data'
 
 type Data = ReturnType<typeof useClassData>
-type Tab = 'overview' | 'growth' | 'review' | 'companies' | 'students' | 'classroom' | 'settings'
+type Tab = 'overview' | 'growth' | 'review' | 'companies' | 'students' | 'classroom' | 'feedback' | 'settings'
 
 export function TeacherClass({ data }: { data: Data }) {
   const { cls, companies, members, submissions, progress } = data
@@ -51,6 +53,9 @@ export function TeacherClass({ data }: { data: Data }) {
             🦈 Pitch Day
           </Link>
         )}
+        <button className="big" title="See the class the way a student does. Nothing is saved." onClick={() => setPreview(c)}>
+          👀 Student view
+        </button>
         <div className="card flat" style={{ padding: '10px 16px' }}>
           <div className="small muted">Students join at {joinUrl.replace(/^https?:\/\//, '')} with code</div>
           <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: '1.6rem', letterSpacing: '0.2em', fontWeight: 700 }}>{c.joinCode}</div>
@@ -66,6 +71,7 @@ export function TeacherClass({ data }: { data: Data }) {
             ['students', '🧑‍🎓 Students'],
             ['classroom', '📅 Assignments'],
             ...(dataBackend.diag ? ([['growth', '📈 Growth']] as [Tab, string][]) : []),
+            ...(dataBackend.feedback ? ([['feedback', '🤔 Feedback']] as [Tab, string][]) : []),
             ['settings', '⚙️ Settings'],
           ] as [Tab, string][]
         ).map(([t, label]) => (
@@ -78,6 +84,7 @@ export function TeacherClass({ data }: { data: Data }) {
 
       {tab === 'overview' && (
         <>
+          <UnitChoice cls={c} />
           {dataBackend.game && (
             <div className="card flat" style={{ marginBottom: 14 }}>
               <ArcadeControls classId={c.id} cls={c} compact />
@@ -194,6 +201,16 @@ export function TeacherClass({ data }: { data: Data }) {
                         )
                       })()}
                     <td style={{ textAlign: 'right' }}>
+                      {dataBackend.setSimple && (
+                        <button
+                          className={`small ${m.simple ? 'primary' : ''}`}
+                          aria-pressed={!!m.simple}
+                          title="Bigger words, one instruction per step, fewer quiz choices. Classmates cannot see this."
+                          onClick={() => void dataBackend.setSimple!(c.id, m.uid, !m.simple)}
+                        >
+                          {m.simple ? '✓ Simple mode' : 'Simple mode'}
+                        </button>
+                      )}{' '}
                       {dataBackend.game && (
                         <button
                           className="small"
@@ -225,7 +242,28 @@ export function TeacherClass({ data }: { data: Data }) {
 
       {tab === 'classroom' && <ClassroomTab data={data} />}
       {tab === 'growth' && <GrowthTab data={data} />}
+      {tab === 'feedback' && <FeedbackTab classId={c.id} members={members ?? []} />}
       {tab === 'settings' && <Settings data={data} />}
+    </div>
+  )
+}
+
+/** Classes made before the 10-class unit keep the full course until the teacher picks. */
+function UnitChoice({ cls }: { cls: NonNullable<Data['cls']> }) {
+  const { busy, run } = useAction()
+  if (cls.settings.unit) return null
+  const pick = (unit: 'ten' | 'full') => void run(() => backend.updateClass(cls.id, { settings: { ...cls.settings, unit } }))
+  return (
+    <div className="alert warn">
+      🗓 New: a <Link to={`/class/${cls.id}/unit`}>10-class unit</Link>. This class still follows the full course, about 40 classes. Nobody loses work or XP if you switch.
+      <div className="row" style={{ marginTop: 8 }}>
+        <button className="small go" disabled={busy} onClick={() => pick('ten')}>
+          Switch to 10 classes
+        </button>
+        <button className="small" disabled={busy} onClick={() => pick('full')}>
+          Keep the full course
+        </button>
+      </div>
     </div>
   )
 }
@@ -250,6 +288,7 @@ function Settings({ data }: { data: Data }) {
   const [name, setName] = useState(c.name)
   const [size, setSize] = useState(c.settings.maxCompanySize)
   const [pass, setPass] = useState(c.settings.quizPassPercent)
+  const [unit, setUnit] = useState<'ten' | 'full'>(c.settings.unit ?? 'full')
   const [kind, setKind] = useState<'appinventor' | 'appquest'>(c.settings.builder?.kind ?? 'appinventor')
   const [aqUrl, setAqUrl] = useState(c.settings.builder?.url || APPQUEST_DEFAULT_URL)
   const [aqCode, setAqCode] = useState(c.settings.builder?.classCode ?? '')
@@ -263,7 +302,7 @@ function Settings({ data }: { data: Data }) {
         className="card"
         onSubmit={async (e) => {
           e.preventDefault()
-          const ok = await run(() => backend.updateClass(c.id, { name, settings: { ...c.settings, maxCompanySize: size, quizPassPercent: pass, builder: kind === 'appquest' ? { kind, url: cleanOrigin(aqUrl), classCode: cleanClassCode(aqCode) } : { kind } } }))
+          const ok = await run(() => backend.updateClass(c.id, { name, settings: { ...c.settings, maxCompanySize: size, quizPassPercent: pass, unit, builder: kind === 'appquest' ? { kind, url: cleanOrigin(aqUrl), classCode: cleanClassCode(aqCode) } : { kind } } }))
           if (ok) setSaved(true)
         }}
       >
@@ -280,6 +319,15 @@ function Settings({ data }: { data: Data }) {
           <span>Quiz passing score (%)</span>
           <input type="number" min={0} max={100} step={5} value={pass} onChange={(e) => setPass(+e.target.value)} />
         </label>
+        <fieldset className="field" style={{ border: 0, padding: 0 }}>
+          <legend style={{ fontWeight: 800, marginBottom: 6 }}>How long is the unit?</legend>
+          <label className="row" style={{ gap: 8, marginBottom: 4 }}>
+            <input type="radio" name="unit" checked={unit === 'ten'} onChange={() => setUnit('ten')} /> 10 classes (<Link to={`/class/${c.id}/unit`}>see the plan</Link>)
+          </label>
+          <label className="row" style={{ gap: 8 }}>
+            <input type="radio" name="unit" checked={unit === 'full'} onChange={() => setUnit('full')} /> Full course, about 40 classes
+          </label>
+        </fieldset>
         <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend style={{ fontWeight: 800, marginBottom: 6 }}>Where students build their apps</legend>
           <label className="row" style={{ gap: 8, marginBottom: 4 }}>

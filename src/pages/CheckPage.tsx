@@ -4,9 +4,9 @@ import { Link, useParams } from 'react-router-dom'
 import { backend } from '../data'
 import { useAuth, useClassData } from '../data/hooks'
 import { Loading, celebrate, useAction } from '../components/ui'
-import { DIAGNOSTIC, DONT_KNOW } from '../curriculum/diagnostic'
-import { scoreOf, shuffled, type Which } from '../lib/diag'
-import type { DiagRecord } from '../types'
+import { DONT_KNOW, type DiagQuestion } from '../curriculum/diagnostic'
+import { questionsFor, scoreOf, shuffled, type Which } from '../lib/diag'
+import type { ClassSettings, DiagRecord } from '../types'
 
 const LETTERS = 'ABCDEF'
 
@@ -25,7 +25,8 @@ export function useMyChecks(classId: string | undefined, on = true) {
 }
 
 /** A card on the student's home page when a check is open and not done yet. */
-export function CheckBanner({ classId, open }: { classId: string; open?: { pre?: boolean; post?: boolean } }) {
+export function CheckBanner({ classId, settings }: { classId: string; settings: ClassSettings }) {
+  const open = settings.diag
   const any = !!(open?.pre || open?.post)
   const [rec] = useMyChecks(classId, any)
   if (!any || !rec) return null
@@ -37,7 +38,7 @@ export function CheckBanner({ classId, open }: { classId: string; open?: { pre?:
       <span style={{ flex: 1 }}>
         <b>{which === 'pre' ? 'Skill Check: show what you know' : 'Skill Check: see how much you grew'}</b>
         <span className="small muted" style={{ display: 'block', fontWeight: 800 }}>
-          {DIAGNOSTIC.length} quick questions. Not a grade. +40 XP
+          {questionsFor(settings).length} quick questions. Not a grade. +40 XP
         </span>
       </span>
       <span className="btn go">Start ▶</span>
@@ -63,7 +64,9 @@ export function CheckPage() {
   const [started, setStarted] = useState(false)
   const { busy, error, run } = useAction()
 
-  const questions = useMemo(() => shuffled(DIAGNOSTIC, `${user?.uid}-${which}`), [user?.uid, which])
+  const short = data.cls?.settings.unit
+  const all = useMemo(() => questionsFor({ unit: short } as ClassSettings), [short])
+  const questions = useMemo(() => shuffled(all, `${user?.uid}-${which}`), [user?.uid, which, all])
   const q = questions[Math.min(at, questions.length - 1)]
   const order = useMemo(() => shuffled(q.choices.map((_, i) => i), `${user?.uid}-${which}-${q.id}`), [user?.uid, which, q])
 
@@ -71,7 +74,7 @@ export function CheckPage() {
   const home = `/class/${classId}`
   const done = rec[which]
 
-  if (done) return <Result rec={rec} which={which} home={home} />
+  if (done) return <Result rec={rec} which={which} home={home} all={all} />
   if (data.isTeacher) return <div className="page">This is the student page. See the results in your class under 📈 Growth.</div>
   if (!data.cls?.settings.diag?.[which])
     return (
@@ -130,6 +133,7 @@ export function CheckPage() {
       }
       celebrate()
       setRec(saved)
+      window.dispatchEvent(new Event('appventure-check-done'))
     })
 
   return (
@@ -179,12 +183,12 @@ export function CheckPage() {
   )
 }
 
-function Result({ rec, which, home }: { rec: DiagRecord; which: Which; home: string }) {
-  const total = DIAGNOSTIC.length
-  const post = scoreOf(rec.post)
-  const pre = scoreOf(rec.pre)
-  const skills = [...new Set(DIAGNOSTIC.map((q) => q.skill))].map((skill) => {
-    const qs = DIAGNOSTIC.filter((q) => q.skill === skill)
+function Result({ rec, which, home, all }: { rec: DiagRecord; which: Which; home: string; all: DiagQuestion[] }) {
+  const total = all.length
+  const post = scoreOf(rec.post, all)
+  const pre = scoreOf(rec.pre, all)
+  const skills = [...new Set(all.map((q) => q.skill))].map((skill) => {
+    const qs = all.filter((q) => q.skill === skill)
     return { skill, of: qs.length, pre: scoreOf(rec.pre, qs), post: scoreOf(rec.post, qs) }
   })
   return (

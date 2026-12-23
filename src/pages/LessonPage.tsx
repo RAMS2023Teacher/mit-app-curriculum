@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { backend } from '../data'
 import { useAuth, useClassData } from '../data/hooks'
@@ -22,6 +22,15 @@ import { usePlayer } from '../game/hooks'
 import { sfx, showGain } from '../lib/fx'
 import { alignmentFor, DISCUSS } from '../curriculum/alignment'
 import { getStandard } from '../curriculum/standards'
+import { fitLesson, inUnit, requiredSteps } from '../curriculum/unit'
+import { warmupFor } from '../lib/materials'
+import { wordsFor } from '../lib/words'
+import { WordsContext } from '../components/Words'
+import { QuickQuestion } from '../components/QuickQuestion'
+import { VideoCard, VideoEditor } from '../components/VideoCard'
+import { ConfusingButton, RatingBox } from '../components/Feedback'
+import { RubricView } from '../components/Rubric'
+import type { LessonFeedback } from '../game/types'
 
 type Stage = 'brief' | 'build' | 'quiz' | 'submit'
 
@@ -57,7 +66,11 @@ export function LessonPage() {
 function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: string }) {
   const data = useClassData(classId)
   // This class's XP values for the lesson (the teacher can change them in Settings).
-  const lesson = withXp(rawLesson, data.cls?.settings)
+  const settings = data.cls?.settings
+  const lesson = useMemo(() => fitLesson(withXp(rawLesson, settings), settings), [rawLesson, settings])
+  const need = requiredSteps(lesson, settings)
+  const words = useMemo(() => wordsFor(rawLesson), [rawLesson])
+  const warm = warmupFor(lesson)
   const builder = builderFor(data.cls?.settings)
   const { user } = useAuth()
   const steps = useStepsDone(`appventure-steps-${user?.uid ?? 'anon'}-${lesson.id}`)
@@ -89,14 +102,17 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
   const prereqTitles = node?.prereqs.map((p) => getLesson(p)?.title).filter(Boolean) ?? []
   const totalXp = lesson.xp.quiz + lesson.xp.build
   const myQuiz = progress?.quizBy.find((m) => m.uid === user?.uid)
-  const buildCount = lesson.steps.length + (lesson.remix ? 1 : 0)
+  // Simple mode is set by the teacher for one student: one instruction at a time and fewer choices.
+  const simple = !!data.myMember?.simple
+  const fb = player?.fb?.[lesson.id]
+  const feedbackIn = company && canAct && backend.feedback ? classId : undefined
   const starter = data.cls?.settings.starters?.[lesson.id]
 
   const current: Stage =
     stage ?? (myQuiz?.passed ? 'submit' : stepsDone.length > 0 ? 'build' : 'brief')
   const stageDone: Record<Stage, boolean> = {
     brief: stepsDone.length > 0 || !!myQuiz?.passed,
-    build: stepsDone.length >= buildCount,
+    build: need.every((i) => stepsDone.includes(i)),
     quiz: !!myQuiz?.passed,
     submit: !!progress?.buildApproved,
   }
@@ -106,7 +122,7 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
   }
 
   return (
-    <div className="page wide">
+    <div className={`page wide ${simple ? 'simple-mode' : ''}`}>
       <div className="lesson-hero" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${color} 85%, #fff), ${color} 55%, color-mix(in srgb, ${color} 70%, #000))` }}>
         <div className="row" style={{ flexWrap: 'nowrap', gap: 16 }}>
           <div className="big-icon">{lesson.icon}</div>
@@ -118,7 +134,7 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
             <div className="row small" style={{ marginTop: 8, gap: 6 }}>
               <span className="chip">⭐ {totalXp} XP</span>
               <span className="chip">{TRACK_INFO[lesson.track].label}</span>
-              {node?.optional && <span className="chip">Side quest</span>}
+              {node?.optional ? <span className="chip">Side quest</span> : !inUnit(lesson.id, settings) && <span className="chip">After Pitch Day</span>}
               {status && <span className="chip">{STATUS_LABEL[status]}</span>}
             </div>
           </div>
@@ -148,8 +164,11 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
         <div className="stack">
           {current === 'brief' && (
             <>
+              <VideoCard url={settings?.videos?.[lesson.id]} />
+              {warm && <QuickQuestion title="🔥 Warm-up" note={`From ${warm.from.title}. Not graded.`} q={warm.q} />}
               <Brief
                 lesson={lesson}
+                simple={simple}
                 onStart={() => {
                   earn({ t: 'start', lesson: lesson.id })
                   go('build')
@@ -160,8 +179,13 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
             </>
           )}
           {current === 'build' && (
+            <WordsContext.Provider value={words}>
             <StepPlayer
               lesson={lesson}
+              need={need}
+              simple={simple}
+              feedbackIn={feedbackIn}
+              fb={fb}
               done={stepsDone}
               onDone={(i) => {
                 steps.mark(i)
@@ -170,10 +194,14 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
               onFinish={() => go('quiz')}
               onStep={setStepAt}
             />
+            </WordsContext.Provider>
           )}
           {current === 'quiz' && (
             <Quiz
               lesson={lesson}
+              simple={simple}
+              feedbackIn={feedbackIn}
+              fb={fb}
               disabled={!!company && !canAct}
               practice={!company}
               passPercent={data.cls?.settings.quizPassPercent ?? 70}
@@ -192,7 +220,8 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
           )}
           {current === 'submit' && (
             <>
-              {DISCUSS[lesson.id] && (
+              {lesson.apply && <QuickQuestion title="🌍 Use it somewhere else" note="Not graded. Talk about it with your partner." q={lesson.apply} />}
+              {DISCUSS[lesson.id] && !simple && (
                 <div className="card" style={{ background: 'linear-gradient(180deg, #eef4ff, #dfe9ff)' }}>
                   <h3 style={{ marginBottom: 6 }}>💬 Talk it over with your partner</h3>
                   <p className="mission-text" style={{ margin: 0 }}>
@@ -200,7 +229,7 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
                   </p>
                 </div>
               )}
-              <BonusQuest lesson={lesson} />
+              {!simple && <BonusQuest lesson={lesson} />}
               {company && progress ? (
                 <SubmitBuild
                   classId={classId!}
@@ -215,6 +244,7 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
               ) : (
                 <div className="card center muted">Students upload their App Inventor project here.</div>
               )}
+              {feedbackIn && myQuiz?.passed && <RatingBox classId={feedbackIn} lesson={lesson} fb={fb} />}
             </>
           )}
         </div>
@@ -252,10 +282,16 @@ function LessonView({ lesson: rawLesson, classId }: { lesson: Lesson; classId?: 
           <p className="center small" style={{ margin: 0 }}>
             <Link to="/phone">📱 Phone won't connect?</Link>
           </p>
+          {isTeacher && (
+            <Link className="btn" to={`${classId ? `/class/${classId}` : ''}/materials/${lesson.id}`} style={{ width: '100%', justifyContent: 'center' }}>
+              🖥 Slides, worksheet, key, checklist
+            </Link>
+          )}
           {isTeacher && <TeacherPanel lesson={lesson} />}
           {isTeacher && <StandardsPanel lessonId={lesson.id} />}
           {isTeacher && classId && data.cls?.classroom && backend.classroom && <ClassroomAssign classId={classId} lesson={lesson} cls={data.cls} />}
           {isTeacher && classId && data.cls && <StarterEditor classId={classId} lessonId={lesson.id} settings={data.cls.settings} />}
+          {isTeacher && classId && data.cls && <VideoEditor classId={classId} lessonId={lesson.id} settings={data.cls.settings} />}
           {isTeacher && classId && <CompaniesHere data={data} lessonId={lesson.id} classId={classId} />}
         </aside>
       </div>
@@ -285,7 +321,7 @@ function StagePath({ current, done, onPick }: { current: Stage; done: Record<Sta
   )
 }
 
-function Brief({ lesson, onStart }: { lesson: Lesson; onStart: () => void }) {
+function Brief({ lesson, simple, onStart }: { lesson: Lesson; simple?: boolean; onStart: () => void }) {
   const [flipped, setFlipped] = useState<string[]>([])
   return (
     <>
@@ -315,7 +351,7 @@ function Brief({ lesson, onStart }: { lesson: Lesson; onStart: () => void }) {
         </button>
       </div>
 
-      {lesson.talk && (
+      {lesson.talk && !simple && (
         <div className="card talk-card">
           <h3>🗣️ Talk with your partner</h3>
           <p style={{ margin: 0 }}>{lesson.talk}</p>
@@ -353,7 +389,7 @@ function Brief({ lesson, onStart }: { lesson: Lesson; onStart: () => void }) {
         </div>
       )}
 
-      <details className="card more">
+      {!simple && <details className="card more">
         <summary>📖 Read the full mission story</summary>
         <div style={{ marginTop: 12 }}>
           <Md text={lesson.intro} />
@@ -365,29 +401,42 @@ function Brief({ lesson, onStart }: { lesson: Lesson; onStart: () => void }) {
             ))}
           </ul>
         </div>
-      </details>
+      </details>}
     </>
   )
 }
 
 function StepPlayer({
   lesson,
+  need,
+  simple,
+  feedbackIn,
+  fb,
   done,
   onDone,
   onFinish,
   onStep,
 }: {
   lesson: Lesson
+  /** Steps this class has to do; the others are extras. */
+  need: number[]
+  simple?: boolean
+  /** The class to send "Confusing?" flags to, when they can be sent. */
+  feedbackIn?: string
+  fb?: LessonFeedback
   done: number[]
   onDone: (i: number) => void
   onFinish: () => void
   onStep?: (i: number) => void
 }) {
   const count = lesson.steps.length + (lesson.remix ? 1 : 0)
-  const firstOpen = Array.from({ length: count }, (_, k) => k).findIndex((k) => !done.includes(k))
-  const [i, setI] = useState(firstOpen === -1 ? 0 : firstOpen)
+  const [i, setI] = useState(() => need.find((k) => !done.includes(k)) ?? 0)
+  const extra = !need.includes(i)
   const isRemix = !!lesson.remix && i === lesson.steps.length
-  const last = i === count - 1
+  // The next step the class has to do. Extras are opened from the step dots.
+  const next = need.find((k) => k > i)
+  const last = next === undefined
+  const nextIsRemix = next === lesson.steps.length
   useEffect(() => onStep?.(i), [i]) // eslint-disable-line react-hooks/exhaustive-deps
   // Steps with a "Test now" box wait for the student to tick that they tested.
   const [tested, setTested] = useState<number[]>([])
@@ -399,7 +448,11 @@ function StepPlayer({
           {Array.from({ length: count }, (_, k) => (
             <span key={k} style={{ display: 'contents' }}>
               {k > 0 && lesson.steps[k]?.day && <span className="day-sep" aria-hidden="true" title={`Day ${lesson.steps[k].day}`} />}
-              <button className={`${k === i ? 'on' : ''} ${done.includes(k) && k !== i ? 'done' : ''}`} onClick={() => setI(k)} aria-label={k === lesson.steps.length ? 'Remix' : `Step ${k + 1}`}>
+              <button
+                className={`${k === i ? 'on' : ''} ${done.includes(k) && k !== i ? 'done' : ''} ${need.includes(k) ? '' : 'extra'}`}
+                onClick={() => setI(k)}
+                aria-label={`${k === lesson.steps.length ? 'Remix' : `Step ${k + 1}`}${need.includes(k) ? '' : ' (extra)'}`}
+              >
                 {done.includes(k) && k !== i ? '✔' : k === lesson.steps.length ? '🎛' : k + 1}
               </button>
             </span>
@@ -410,11 +463,14 @@ function StepPlayer({
         </span>
       </div>
       <div key={i} className="pop">
+        {extra && <div className="extra-note">⭐ Extra: do this one if you have time.</div>}
         {isRemix ? (
           <RemixView remix={lesson.remix!} />
         ) : (
           <StepView
             step={lesson.steps[i]}
+            simple={simple}
+            unit={need.length < count}
             tested={done.includes(i) || tested.includes(i)}
             onTested={(v) => {
               if (v) sfx.tick()
@@ -422,6 +478,7 @@ function StepPlayer({
             }}
           />
         )}
+        {feedbackIn && <ConfusingButton classId={feedbackIn} lessonId={lesson.id} at={`step:${i}`} fb={fb} />}
       </div>
       <div className="spread" style={{ marginTop: 16 }}>
         <button onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0}>
@@ -436,10 +493,10 @@ function StepPlayer({
           onClick={() => {
             onDone(i)
             if (last) onFinish()
-            else setI(i + 1)
+            else setI(next)
           }}
         >
-          {last ? 'Done! Quiz time 🧠' : i === lesson.steps.length - 1 && lesson.remix ? 'Got it! Remix ▶' : 'Got it! Next ▶'}
+          {last ? 'Done! Quiz time 🧠' : nextIsRemix ? 'Got it! Remix ▶' : 'Got it! Next ▶'}
         </LockedButton>
       </div>
     </div>
@@ -473,6 +530,9 @@ function ChoosePath({ classId, company, lesson, branch }: { classId: string; com
 
 function Quiz({
   lesson,
+  simple,
+  feedbackIn,
+  fb,
   disabled,
   practice,
   passPercent,
@@ -481,6 +541,10 @@ function Quiz({
   onNext,
 }: {
   lesson: Lesson
+  /** Simple mode takes one wrong choice away. */
+  simple?: boolean
+  feedbackIn?: string
+  fb?: LessonFeedback
   disabled: boolean
   practice: boolean
   passPercent: number
@@ -488,7 +552,12 @@ function Quiz({
   onDone?: (score: number, total: number, answers: number[]) => Promise<void>
   onNext: () => void
 }) {
-  const shuffle = () => lesson.quiz.map((q) => q.options.map((_, i) => i).sort(() => Math.random() - 0.5))
+  const shuffle = () =>
+    lesson.quiz.map((q) => {
+      const order = q.options.map((_, i) => i).sort(() => Math.random() - 0.5)
+      const drop = simple && order.length > 3 ? order.find((i) => i !== q.answer) : undefined
+      return order.filter((i) => i !== drop)
+    })
   const [order, setOrder] = useState(shuffle)
   const [q, setQ] = useState(0)
   const [answers, setAnswers] = useState<(number | null)[]>(() => lesson.quiz.map(() => null))
@@ -618,6 +687,7 @@ function Quiz({
           {q < total - 1 ? 'Next ▶' : 'See my score ⭐'}
         </LockedButton>
       </div>
+      {feedbackIn && <ConfusingButton key={q} classId={feedbackIn} lessonId={lesson.id} at={`quiz:${q}`} fb={fb} />}
       {error && <p className="error">{error}</p>}
     </div>
   )
@@ -866,17 +936,18 @@ function SubmitBuild({
         </>
       )}
 
-      {submissions.some((s) => s.feedback) && (
+      {submissions.some((s) => s.feedback || s.rubric) && (
         <div style={{ marginTop: 18 }}>
           <h3>💬 Teacher says</h3>
           {submissions
-            .filter((s) => s.feedback)
+            .filter((s) => s.feedback || s.rubric)
             .slice(0, 3)
             .map((s) => (
               <div key={s.id} className={`alert ${s.status === 'approved' ? 'good' : 'bad'}`} style={{ marginBottom: 10 }}>
                 <div className="small muted">
                   {s.status === 'approved' ? '✅ Approved' : '✏️ Fix this'} · {timeAgo(s.reviewedAt ?? s.submittedAt)}
                 </div>
+                {s.rubric && <RubricView rubric={s.rubric} />}
                 {s.feedback}
               </div>
             ))}

@@ -119,7 +119,8 @@ export function applyEvent(p, ev, m, ctx) {
     const total = L.quiz.length
     const passed = (score / total) * 100 >= (ctx.passPercent || 70)
     const firstTry = !p.quizFirst[ev.lesson]
-    if (firstTry) p.quizFirst[ev.lesson] = { score: score, total: total, at: ctx.now }
+    // The first try's answers are kept once, for the teacher's lesson feedback report.
+    if (firstTry) p.quizFirst[ev.lesson] = { score: score, total: total, at: ctx.now, a: a.map(Number) }
     if (passed) award(p, 'quiz:' + ev.lesson, m.xp.quiz, 'Quiz passed: ' + name, out)
     if (score === total) {
       award(p, 'perfect:' + ev.lesson, m.xp.perfect, 'Perfect quiz: ' + name, out)
@@ -137,6 +138,10 @@ export function applyEvent(p, ev, m, ctx) {
     // 🧪 Skill Check: the same XP for finishing, whatever the score. It is never a grade.
     if (!ctx.trusted) fail('Take the Skill Check to earn that.')
     award(p, 'check:' + (ev.which === 'post' ? 'post' : 'pre'), 40, 'Skill Check done', out)
+  } else if (ev.t === 'rate') {
+    // Rating a lesson pays the same small XP whatever the rating says.
+    if (!ctx.trusted) fail('Rate the lesson to earn that.')
+    award(p, 'rate:' + ev.lesson, 10, 'Thanks for your feedback: ' + name, out)
   } else if (ev.t !== 'avatar') {
     fail('Unknown event.')
   }
@@ -204,8 +209,8 @@ export function buy(p, item, m, now) {
   if (have < price) fail('You need ' + (price - have) + ' more XP to buy that.')
   p.spent += price
   if (item.indexOf('part:') === 0) p.owned[item] = now
-  if (p.goal === item) delete p.goal
   else p.powerups[item.slice(8)] = (p.powerups[item.slice(8)] || 0) + 1
+  if (p.goal === item) delete p.goal
   p.shopLog.unshift({ at: now, item: item, price: price, label: label })
   if (p.shopLog.length > 30) p.shopLog.length = 30
   return { price: price, label: label }
@@ -315,4 +320,66 @@ export function arcadeFinish(p, runId, score, m, ctx) {
   a.plays = (a.plays || 0) + 1
   const won = Object.keys(m.parts).filter(function (k) { return m.parts[k].rule.type === 'game' && before.indexOf(k) === -1 && unlocked(p, k, m) })
   return { game: run.game, score: score, best: rec.best, dayBest: rec.dayBest, newBest: newBest, won: won }
+}
+
+// ---------------------------------------------------------------- lesson feedback and problem reports
+
+/** Why a step or question was confusing. The page shows the words; only these ids are stored. */
+export const FLAG_REASONS = ['unclear', 'broken', 'hard', 'easy', 'other']
+
+function short(v, max) {
+  return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max)
+}
+
+/**
+ * Save one piece of lesson feedback on a player. fb is one of:
+ *   { key: 'step:3' | 'quiz:1', reason, note }  flag that place as confusing (reason '' removes the flag)
+ *   { rating: 1-5, hardest, change }            rate the lesson
+ */
+export function saveFeedback(p, lesson, fb, m, now) {
+  const L = m.lessons[lesson]
+  if (!L) fail('Unknown lesson.')
+  const all = p.fb || (p.fb = {})
+  const f = all[lesson] || (all[lesson] = {})
+  if (fb && fb.key !== undefined) {
+    const hit = /^(step|quiz):(\d{1,2})$/.exec(String(fb.key))
+    if (!hit || Number(hit[2]) >= (hit[1] === 'step' ? L.steps : L.quiz.length)) fail('Unknown step.')
+    f.flags = f.flags || {}
+    if (!fb.reason) delete f.flags[fb.key]
+    else {
+      if (FLAG_REASONS.indexOf(fb.reason) === -1) fail('Pick a reason.')
+      f.flags[fb.key] = { reason: fb.reason, note: short(fb.note, 140), at: now }
+    }
+  } else {
+    const r = Math.round(Number(fb && fb.rating))
+    if (!(r >= 1 && r <= 5)) fail('Pick a face first.')
+    f.rating = r
+    f.hardest = short(fb.hardest, 40)
+    f.change = short(fb.change, 140)
+    f.ratedAt = now
+  }
+  return f
+}
+
+/**
+ * Add a problem report to the list. `doc` is { items: [] }. Five a day per person; the list stays small enough
+ * for one sheet cell by dropping fixed reports first, then the oldest ones.
+ */
+export function addBug(doc, bug, now, id) {
+  const items = doc.items || (doc.items = [])
+  const text = short(bug.text, 400)
+  if (text.length < 5) fail('Tell us what went wrong in a few words.')
+  if (items.filter(function (b) { return b.uid === bug.uid && now - b.at < 86400000 }).length >= 5) fail('You already sent 5 reports today. Tell your teacher in person.')
+  items.push({
+    id: id, at: now, uid: bug.uid, name: short(bug.name, 40), role: bug.role === 'teacher' ? 'teacher' : 'student',
+    text: text, page: short(bug.page, 120), screen: short(bug.screen, 20), browser: short(bug.browser, 160),
+    errors: (Array.isArray(bug.errors) ? bug.errors : []).slice(-3).map(function (e) { return short(e, 160) }),
+    fixed: 0,
+  })
+  while (items.length > 1 && JSON.stringify(doc).length > 40000) {
+    let i = 0
+    while (i < items.length - 1 && !items[i].fixed) i++
+    items.splice(items[i].fixed ? i : 0, 1)
+  }
+  return doc
 }

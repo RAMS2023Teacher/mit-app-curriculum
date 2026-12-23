@@ -2,6 +2,7 @@ import type { Approval, ClassSettings, Company, Submission, TreeNode } from '../
 import { withXp } from './xp'
 import { TREE } from '../curriculum/tree'
 import { getLesson } from '../curriculum'
+import { UNIT_FIT, inUnit, isShort } from '../curriculum/unit'
 
 export type NodeStatus =
   | 'locked'
@@ -85,6 +86,10 @@ export interface CompanyProgress {
   pathName: string | null
 }
 
+/** In the 10-class unit the pitch comes right after the first product. */
+const nodeFor = (node: TreeNode, short: boolean): TreeNode =>
+  short && node.lessonId === 'launch-day' ? { ...node, prereqs: ['mini-quiz', 'mini-sound', 'mini-convert'] } : node
+
 const isPrereqMet = (node: TreeNode, done: (id: string) => boolean) => {
   if (node.prereqs.length === 0) return true
   return node.prereqMode === 'all' ? node.prereqs.every(done) : node.prereqs.some(done)
@@ -164,7 +169,8 @@ export function computeProgress(
   }
 
   // Second pass: statuses (tree order guarantees prereqs come first).
-  const ordered = [...TREE].sort((a, b) => a.row - b.row || a.col - b.col)
+  const short = isShort(settings)
+  const ordered = [...TREE].sort((a, b) => a.row - b.row || a.col - b.col).map((n) => nodeFor(n, short))
   for (const node of ordered) {
     const p = lessons[node.lessonId]
     const choice = node.branchId ? company.choices[node.branchId] : undefined
@@ -185,17 +191,18 @@ export function computeProgress(
 
   // Position: first active required lesson in tree order.
   let position = 'solo-build'
-  const active = ordered.find(
-    (n) => !n.optional && ['available', 'in-progress', 'review', 'returned'].includes(lessons[n.lessonId].status),
-  )
+  const isOpen = (n: TreeNode) => !n.optional && ['available', 'in-progress', 'review', 'returned'].includes(lessons[n.lessonId].status)
+  // The class's unit first; when that is done, whatever comes next on the tree.
+  const active = ordered.find((n) => isOpen(n) && inUnit(n.lessonId, settings)) ?? ordered.find(isOpen)
   if (active) {
     position =
       active.branchId && !company.choices[active.branchId] ? `fork:${active.branchId}` : active.lessonId
   }
 
   // 7 core + 1 first product + 4 studio lessons + launch day + solo challenge, whichever path is chosen.
-  const requiredCount = 14
-  const completedCount = ordered.filter((n) => !n.optional && lessons[n.lessonId].status === 'complete').length
+  // The 10-class unit: 4 core + 1 product + launch day.
+  const requiredCount = short ? Object.keys(UNIT_FIT).length - 2 : 14
+  const completedCount = ordered.filter((n) => !n.optional && inUnit(n.lessonId, settings) && lessons[n.lessonId].status === 'complete').length
 
   const pathChoice = company.choices.path
   const pathName =

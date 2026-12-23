@@ -8,7 +8,7 @@ import { usePlayers } from '../game/hooks'
 import { Buddy } from '../components/Buddy'
 import { setSound, sfx, soundOn } from '../lib/fx'
 import { lessMotion } from '../lib/display'
-import { todayYmd } from '../lib/due'
+import { dueLabel, todayYmd } from '../lib/due'
 import type { ClassBoard, ClassRoom, Company, Desk, Submission } from '../types'
 import { ALL_LESSONS, LESSONS_IN_ORDER, getLesson } from '../curriculum'
 import { BRANCHES } from '../curriculum/tree'
@@ -729,6 +729,7 @@ export function ClassScreen() {
                   ))}
                 </ol>
               )}
+              <DueStrip cls={cls} />
             </div>
 
             <div className="card cs-q">
@@ -1031,6 +1032,27 @@ function SetupPanel({
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** 📅 The next two due dates, so they are on the board every day. */
+function DueStrip({ cls }: { cls: ClassRoom }) {
+  const today = todayYmd()
+  const byDay = new Map<string, string[]>()
+  for (const l of LESSONS_IN_ORDER) {
+    const due = cls.assignments?.[l.id]?.due
+    if (due && due >= today) byDay.set(due, [...(byDay.get(due) ?? []), l.title])
+  }
+  const next = [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(0, 2)
+  if (!next.length) return null
+  return (
+    <div className="cs-due">
+      {next.map(([due, titles]) => (
+        <span key={due} className={`chip ${due === today ? 'warn' : ''}`}>
+          📅 {dueLabel(due, today)}: {titles.length > 1 ? `${titles[0]} or ${titles.length - 1} more` : titles[0]}
+        </span>
+      ))}
     </div>
   )
 }
