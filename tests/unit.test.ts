@@ -7,6 +7,7 @@ import { LESSONS_IN_ORDER, getLesson } from '../src/curriculum'
 import { TREE } from '../src/curriculum/tree'
 import { computeProgress } from '../src/lib/progress'
 import { buildReport, questionsFor } from '../src/lib/diag'
+import { hqSummary } from '../src/lib/hq'
 import { spreadDue } from '../src/lib/due'
 import type { Approval, ClassSettings, Company } from '../src/types'
 
@@ -90,4 +91,12 @@ test('the short Skill Check only asks what the unit teaches, and growth is out o
   const rep = buildReport([{ uid: 'a', post: { at: 1, answers: right } }], ['a'], qs)
   assert.equal(rep.avg.post, 100)
   assert.ok(rep.standards.every((s) => s.questions > 0))
+})
+
+test('the headquarters is finished on Pitch Day, and extra lessons add floors', () => {
+  const done = ['core-hello', 'core-events', 'core-variables', 'core-conditionals', 'mini-sound', 'launch-day']
+  const line = (d: string[]) => hqSummary(company(d), computeProgress(company(d), [], approvals(d), 70, TEN)).line
+  assert.equal(line(done.slice(0, 5)), '6 of 7 floors built · Next: finish Pitch Day to add the Penthouse')
+  assert.match(line(done), /^7 of 7 floors built · Headquarters complete/)
+  assert.match(line([...done, 'core-loops']), /^8 of 8/)
 })

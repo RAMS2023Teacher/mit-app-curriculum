@@ -15,7 +15,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       answer: 1,
       explain: 'The event is what happens first. The door opening is what the event makes happen.',
     },
-    card: { step: 3, what: 'When the button is tapped, the phone says what is in the text box.' },
+    card: { step: 3, title: 'Make the phone talk', what: 'When the button is tapped, the phone says what is in the text box.' },
   },
   'core-events': {
     apply: {
@@ -25,7 +25,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Each event needs its own handler, just like each of your mood buttons.',
     },
     warmup: { from: 'core-hello', q: 1 },
-    card: { step: 1, what: 'When the button is tapped, two properties change: the screen color and the label text.' },
+    card: { step: 1, title: 'One tap, two changes', what: 'When the button is tapped, two properties change: the screen color and the label text.' },
   },
   'side-design': {
     apply: {
@@ -35,7 +35,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Contrast and empty space help people read a poster, a slide, or an app screen.',
     },
     warmup: { from: 'core-events', q: 0 },
-    card: { step: 4, what: 'When the button is tapped, a short message pops up on the screen.' },
+    card: { step: 4, title: 'Show a message', what: 'When the button is tapped, a short message pops up on the screen.' },
   },
   'core-variables': {
     apply: {
@@ -45,7 +45,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'New score = old score + 3. A variable remembers the old value so you can change it.',
     },
     warmup: { from: 'core-events', q: 1 },
-    card: { step: 1, what: 'Make two variables and give each one a starting value.' },
+    card: { step: 1, title: 'Make variables', what: 'Make two variables and give each one a starting value.' },
   },
   'side-market': {
     apply: {
@@ -64,7 +64,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: '48 is not under 48, so the first test is false. The second test, 48 to 54, is true.',
     },
     warmup: { from: 'core-variables', q: 3 },
-    card: { step: 4, what: 'Check what the player typed before you use it: empty, not a number, or out of range.' },
+    card: { step: 4, title: 'Check what was typed', what: 'Check what the player typed before you use it: empty, not a number, or out of range.' },
   },
   'side-debug': {
     apply: {
@@ -74,7 +74,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Change one thing, then test. If you change everything at once, you never learn what was broken.',
     },
     warmup: { from: 'core-conditionals', q: 0 },
-    card: { step: 3, what: 'Show the value of a variable while the app runs, so you can see what is wrong.' },
+    card: { step: 3, title: 'Look inside a variable', what: 'Show the value of a variable while the app runs, so you can see what is wrong.' },
   },
   'mini-quiz': {
     apply: {
@@ -84,7 +84,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'The app stored one value, your place in the video. Your quiz stores the question number the same way.',
     },
     warmup: { from: 'core-conditionals', q: 2 },
-    card: { step: 3, what: 'If the answer is right, add 1 to the score. If not, show the right answer.' },
+    card: { step: 3, title: 'Check an answer', what: 'If the answer is right, add 1 to the score. If not, show the right answer.' },
   },
   'mini-sound': {
     apply: {
@@ -94,7 +94,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Off, on, off, on. A true or false value flips each time, just like your mute button.',
     },
     warmup: { from: 'core-conditionals', q: 3 },
-    card: { step: 2, what: 'Pick a sound file, then play it.' },
+    card: { step: 2, title: 'Play a sound', what: 'Pick a sound file, then play it.' },
   },
   'mini-convert': {
     apply: {
@@ -104,7 +104,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Good software checks the input first and says how to fix it.',
     },
     warmup: { from: 'core-conditionals', q: 3 },
-    card: { step: 3, what: 'Check the input first. If it is a number, do the math and show the answer.' },
+    card: { step: 3, title: 'Check for a number', what: 'Check the input first. If it is a number, do the math and show the answer.' },
   },
   'core-loops': {
     apply: {
@@ -114,7 +114,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Every loop needs a way to stop. Here it is the test for 0.',
     },
     warmup: { from: 'core-conditionals', q: 0 },
-    card: { step: 4, what: 'Repeat the blocks inside once for each number from 1 to 10.' },
+    card: { step: 4, title: 'Repeat with a loop', what: 'Repeat the blocks inside once for each number from 1 to 10.' },
   },
   'core-lists': {
     apply: {
@@ -124,7 +124,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: '8 + 1 - 2 = 7. A list keeps track of how many items it has as it changes.',
     },
     warmup: { from: 'core-loops', q: 2 },
-    card: { step: 2, what: 'Show every item of a list on the screen, and show how many there are.' },
+    card: { step: 2, title: 'Show a list', what: 'Show every item of a list on the screen, and show how many there are.' },
   },
   'core-procedures': {
     apply: {
@@ -134,7 +134,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Write it once, give it a name, and use the name. That is a procedure.',
     },
     warmup: { from: 'core-lists', q: 3 },
-    card: { step: 3, what: 'Put blocks in one procedure with a name, so any button can use them.' },
+    card: { step: 3, title: 'Make a procedure', what: 'Put blocks in one procedure with a name, so any button can use them.' },
   },
   'games-sprites': {
     apply: {
@@ -144,7 +144,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Two numbers give an exact place: one for across, and one for up and down or front and back.',
     },
     warmup: { from: 'core-procedures', q: 1 },
-    card: { step: 5, what: 'When the score is 20, show "You win!" and hide the bug.' },
+    card: { step: 5, title: 'Win the game', what: 'When the score is 20, show "You win!" and hide the bug.' },
   },
   'games-motion': {
     apply: {
@@ -154,7 +154,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Both wait for a touch, and then change direction.',
     },
     warmup: { from: 'games-sprites', q: 1 },
-    card: { step: 2, what: 'When the ball reaches an edge of the Canvas, it bounces off.' },
+    card: { step: 2, title: 'Bounce off the edge', what: 'When the ball reaches an edge of the Canvas, it bounces off.' },
   },
   'games-state': {
     apply: {
@@ -164,7 +164,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'The whiteboard is like variables, which are cleared. TinyDB is like the record book, which stays.',
     },
     warmup: { from: 'core-loops', q: 0 },
-    card: { step: 6, what: 'Stop the game, then save the score only if it beats the old high score.' },
+    card: { step: 6, title: 'Save a high score', what: 'Stop the game, then save the score only if it beats the old high score.' },
   },
   'games-capstone': {
     apply: {
@@ -174,7 +174,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Without a place there is no party. MUST means it does not work without it.',
     },
     warmup: { from: 'games-motion', q: 0 },
-    card: { step: 3, what: 'Do something different for each thing the player touches.' },
+    card: { step: 3, title: 'Know what was touched', what: 'Do something different for each thing the player touches.' },
   },
   'media-camera': {
     apply: {
@@ -184,7 +184,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'After the last item, the index goes back to 1.',
     },
     warmup: { from: 'core-lists', q: 0 },
-    card: { step: 2, what: 'Show the photo at the current place in the list, and say which one it is.' },
+    card: { step: 2, title: 'Show one photo from a list', what: 'Show the photo at the current place in the list, and say which one it is.' },
   },
   'media-paint': {
     apply: {
@@ -194,7 +194,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Many short lines make a smooth path. Two points can only make one straight line.',
     },
     warmup: { from: 'media-camera', q: 1 },
-    card: { step: 4, what: 'Save the drawing as a picture and show where it was saved.' },
+    card: { step: 4, title: 'Save a drawing', what: 'Save the drawing as a picture and show where it was saved.' },
   },
   'media-sound': {
     apply: {
@@ -204,7 +204,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Two lists that match by place must always change together.',
     },
     warmup: { from: 'core-variables', q: 0 },
-    card: { step: 1, what: 'Make one true or false variable and two empty lists.' },
+    card: { step: 1, title: 'Start with empty lists', what: 'Make one true or false variable and two empty lists.' },
   },
   'media-capstone': {
     apply: {
@@ -214,7 +214,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Test early with real users, then improve. It is the same for shoes and for apps.',
     },
     warmup: { from: 'core-procedures', q: 3 },
-    card: { step: 4, what: 'One procedure updates the whole screen, even when the list is empty.' },
+    card: { step: 4, title: 'Refresh the screen', what: 'One procedure updates the whole screen, even when the list is empty.' },
   },
   'tools-forms': {
     apply: {
@@ -233,7 +233,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'The tag is how you find it again. The coat is the value. A wrong number finds the wrong locker.',
     },
     warmup: { from: 'core-lists', q: 3 },
-    card: { step: 2, what: 'When the app opens, load the saved list. Use an empty list if nothing is saved.' },
+    card: { step: 2, title: 'Load saved data', what: 'When the app opens, load the saved list. Use an empty list if nothing is saved.' },
   },
   'tools-sensors': {
     apply: {
@@ -243,7 +243,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'Share a sensor only when the app needs it to do its job.',
     },
     warmup: { from: 'tools-tinydb', q: 0 },
-    card: { step: 3, what: 'When the button is tapped, open another screen of the app.' },
+    card: { step: 3, title: 'Open another screen', what: 'When the button is tapped, open another screen of the app.' },
   },
   'tools-capstone': {
     apply: {
@@ -253,7 +253,7 @@ export const EXTRAS: Record<string, Pick<Lesson, 'apply' | 'warmup' | 'card'>> =
       explain: 'A good requirement says exactly what done looks like, so anyone can check it.',
     },
     warmup: { from: 'tools-tinydb', q: 1 },
-    card: { step: 3, what: 'Load what was saved, check the input, then add it to the list and save again.' },
+    card: { step: 3, title: 'Add an item and save it', what: 'Load what was saved, check the input, then add it to the list and save again.' },
   },
   'launch-day': {
     apply: {

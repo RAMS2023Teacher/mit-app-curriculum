@@ -16,7 +16,7 @@ export function CardsPage() {
   const all = LESSONS_IN_ORDER.filter((l) => l.card)
   const mine = data.isTeacher ? all : all.filter((l) => progress?.lessons[l.id]?.status === 'complete')
   const word = find.trim().toLowerCase()
-  const shown = word ? mine.filter((l) => [l.title, l.card!.what, ...l.concepts, ...cardBlocks(l)].join(' ').toLowerCase().includes(word)) : mine
+  const shown = word ? mine.filter((l) => [l.title, l.card!.title, l.card!.what, ...l.concepts, ...cardBlocks(l)].join(' ').toLowerCase().includes(word)) : mine
   return (
     <div className="page">
       <div className="spread no-print">
@@ -33,7 +33,7 @@ export function CardsPage() {
         {shown.map((l) => (
           <article key={l.id} className="card" style={{ borderTop: `8px solid ${TRACK_INFO[l.track].color}` }}>
             <h3>
-              {l.icon} {l.concepts[0]}
+              {l.icon} {l.card!.title}
             </h3>
             <p style={{ margin: 0 }}>{l.card!.what}</p>
             <Blocks lines={cardBlocks(l, 14)} />

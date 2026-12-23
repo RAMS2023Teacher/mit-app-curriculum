@@ -218,12 +218,12 @@ function SlideView({ s, reveal }: { s: Slide; reveal: boolean }) {
 function WorksheetView({ sheet: w }: { sheet: ReturnType<typeof worksheetFor> }) {
   return (
     <article className="paper">
-      <header className="paper-head">
+      <div className="paper-head">
         <h2>
           {w.icon} {w.title}
         </h2>
         <div className="paper-name">Name: ____________________ Class: ______</div>
-      </header>
+      </div>
       <p>
         <b>{w.question}</b>
       </p>
@@ -278,9 +278,9 @@ function WorksheetView({ sheet: w }: { sheet: ReturnType<typeof worksheetFor> })
 function KeyView({ k }: { k: ReturnType<typeof answerKeyFor> }) {
   return (
     <article className="paper">
-      <header className="paper-head">
+      <div className="paper-head">
         <h2>Answer key: {k.title}</h2>
-      </header>
+      </div>
       <h3>Words</h3>
       <p>
         {k.terms.map((t) => (
@@ -322,10 +322,10 @@ function KeyView({ k }: { k: ReturnType<typeof answerKeyFor> }) {
 function ChecklistView({ list, copy }: { list: ReturnType<typeof checklistFor>; copy?: boolean }) {
   return (
     <article className={`paper half ${copy ? 'copy' : ''}`} aria-hidden={copy}>
-      <header className="paper-head">
+      <div className="paper-head">
         <h2>{list.title}</h2>
         <div className="paper-name">Name: ________________</div>
-      </header>
+      </div>
       <ul className="checks">
         {list.items.map((i) => (
           <li key={i.label}>

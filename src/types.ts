@@ -102,7 +102,7 @@ export interface Lesson {
   /** An ungraded question from an earlier lesson, shown on the Mission stage. */
   warmup?: { from: string; q: number }
   /** The step whose blocks go on this lesson's block card, and what those blocks do. */
-  card?: { step: number; what: string }
+  card?: { step: number; title: string; what: string }
   /** Capstone idea cards that are doable with what this path taught. */
   ideas?: { title: string; pitch: string; uses: string[]; stretch: string; markets?: string[] }[]
   /** Every student submits their own build (Solo Challenge). */

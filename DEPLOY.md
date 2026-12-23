@@ -103,6 +103,14 @@ When `apps-script/Code.gs` changes (the release notes say so), do this once:
 
 Until you do, the new page still works, but new features show "This needs the newer server file".
 
+## The 10-class unit
+
+New classes start on it, with the Skill Check open and required. For a class you already have, tap **Switch to 10 classes** on its
+Overview, or use **Settings → How long is the unit?** Nobody loses work or XP, and you can switch back. Then on **Assignments** tap
+**Spread**, tick the lessons in the unit, and pick the first day.
+
+The rule that students finish the Skill Check first is checked in the page, not on the server, so treat it as a reminder, not a lock.
+
 ## Assignments, due dates and tracking
 
 **Class → 📅 Assignments tab** (works without Google Classroom too):
@@ -243,6 +251,10 @@ Don't edit it by hand. Delete it at the end of the year to remove all student da
 | Company name, logo, slogan, path choices, plans | Classmates and you |
 | Quiz scores, XP, badges | Classmates see XP/levels; individual scores are shown to the company and you |
 | Build submissions, notes, "who did what", your feedback | The student's company and you |
+| Rubric scores on a build | The student's company and you |
+| 🤔 Confusing flags, notes, lesson ratings, first quiz answers | The student and you. The report you copy has no names |
+| Simple mode | The student and you. Classmates never see it |
+| 🐞 Problem reports: the text, page, screen size, browser, last errors, display name | Teachers who use this copy of the app |
 | Uploaded `.aia` files | **Not stored.** They're checked in the student's browser; only the check results are saved |
 
 Not collected: addresses, phone numbers, birthdays or photos. If you connect Google Classroom, AppVenture reads
@@ -259,7 +271,8 @@ Students are identified in class data by an anonymous ID. The ID-to-email link l
   API inside the district's own Google Workspace.
 - **Sites students' browsers load:** `script.google.com`, `*.googleusercontent.com` (Apps Script),
   `fonts.googleapis.com` / `fonts.gstatic.com` (fonts). MIT App Inventor (`ai2.appinventor.mit.edu`) and the
-  MIT AI2 Companion app are used separately for building apps.
+  MIT AI2 Companion app are used separately for building apps. If a teacher adds a lesson video, the student's browser also loads
+  `drive.google.com`, `www.youtube-nocookie.com` or `player.vimeo.com`, after the student presses Play.
 - **Sign-in:** Google Workspace sign-in. Accounts outside the domain are refused by both the deployment
   setting and the script.
 

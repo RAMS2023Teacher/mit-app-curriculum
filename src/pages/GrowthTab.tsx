@@ -102,7 +102,7 @@ export function GrowthTab({ data }: { data: Data }) {
             </div>
           ))}
         </div>
-        <label className="row small" style={{ gap: 8, marginTop: 12, fontWeight: 800 }}>
+        <label className="row small check-required" style={{ gap: 8, marginTop: 12, fontWeight: 800 }}>
           <input
             type="checkbox"
             checked={!!open.required}

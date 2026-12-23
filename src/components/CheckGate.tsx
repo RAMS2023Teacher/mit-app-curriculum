@@ -10,7 +10,9 @@ import type { DiagRecord } from '../types'
  */
 export function CheckGate({ classId, children }: { classId: string; children: React.ReactNode }) {
   const { user } = useAuth()
-  const cls = useClass(classId)
+  const found = useClass(classId)
+  // Moving between two classes: ignore the last class until this one has loaded.
+  const cls = found?.id === classId ? found : null
   const loc = useLocation()
   const diag = cls?.settings.diag
   const which = diag?.required && user?.role === 'student' ? (diag.pre ? 'pre' : diag.post ? 'post' : null) : null

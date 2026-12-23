@@ -82,6 +82,8 @@ export interface CompanyProgress {
   position: string
   completedCount: number
   requiredCount: number
+  /** The class follows the 10-class unit. */
+  short: boolean
   badges: Badge[]
   pathName: string | null
 }
@@ -221,6 +223,7 @@ export function computeProgress(
     position,
     completedCount,
     requiredCount,
+    short,
     badges: computeBadges(company, lessons, pathName),
     pathName,
   }

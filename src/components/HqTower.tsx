@@ -63,11 +63,14 @@ interface Box {
   h: number
 }
 
-/** Where each of the 15 levels sits, bottom to top. */
-function layout(base: Omit<Geo, 'H'>): { geo: Geo; boxes: Box[] } {
-  const sizes: { w: number; h: number }[] = [base.garage]
-  for (let i = 1; i <= 12; i++) sizes.push({ w: base.widths[i <= 5 ? 0 : i <= 8 ? 1 : 2], h: base.floorH })
-  sizes.push(base.pent, base.roof)
+/** Where each level sits, bottom to top. The building gets narrower as it rises. */
+function layout(base: Omit<Geo, 'H'>, kinds: Floor['kind'][]): { geo: Geo; boxes: Box[] } {
+  const sizes = kinds.map((kind, i) => {
+    if (kind === 'garage') return base.garage
+    if (kind === 'penthouse') return base.pent
+    if (kind === 'roof') return base.roof
+    return { w: base.widths[i <= 5 ? 0 : i <= 8 ? 1 : 2], h: base.floorH }
+  })
   const H = base.top + base.flagH + sizes.reduce((s, b) => s + b.h, 0) + base.ground
   let y = H - base.ground
   const boxes = sizes.map((s) => {
@@ -77,7 +80,6 @@ function layout(base: Omit<Geo, 'H'>): { geo: Geo; boxes: Box[] } {
   return { geo: { ...base, H }, boxes }
 }
 
-const LAYOUTS = { full: layout(FULL), small: layout(SMALL) }
 
 // ---------------------------------------------------------------- floors
 
@@ -528,8 +530,8 @@ export interface HqTowerProps {
 
 export function HqTower({ company, progress, size = 'full', showLine = false }: HqTowerProps) {
   const gid = `hq${useId().replace(/:/g, '')}`
-  const { geo: g, boxes } = LAYOUTS[size]
   const floors = floorsFor(company, progress)
+  const { geo: g, boxes } = layout(size === 'full' ? FULL : SMALL, floors.map((f) => f.kind))
   const summary = hqSummary(company, progress)
   const done = summary.built === summary.total
   const night = g.full && summary.percent >= 0.75

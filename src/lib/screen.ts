@@ -295,10 +295,14 @@ export function pickWins<T extends WinLike>(wins: readonly T[], now: number, opt
 
 const BASE_STOPS = ['👋', '⚡', '📦', '🔀', '🧪', '🔁', '📋', '🧩', '🏢', '🏢', '🏢', '🏆', '🚀', '🧗']
 
+/** The 10-class unit: four core lessons, one product, Pitch Day. */
+const UNIT_STOPS = ['👋', '⚡', '📦', '🔀', '🧪', '🚀']
+
 /** One marker per required lesson. 14 is the course as written; other counts stretch the same strip. */
 export function stopsFor(requiredCount: number): string[] {
   const n = Math.max(1, Math.min(40, Math.floor(requiredCount) || BASE_STOPS.length))
   if (n === BASE_STOPS.length) return [...BASE_STOPS]
+  if (n === UNIT_STOPS.length) return [...UNIT_STOPS]
   if (n === 1) return [BASE_STOPS[BASE_STOPS.length - 1]]
   return Array.from({ length: n }, (_, i) => BASE_STOPS[Math.round((i * (BASE_STOPS.length - 1)) / (n - 1))])
 }

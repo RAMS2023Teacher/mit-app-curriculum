@@ -17,7 +17,13 @@ Loops & Timers → Lists → Procedures
 🧗 Solo Challenge: each student builds a new app alone from a written spec
 ```
 
-26 lessons in all. Each one has objectives, vocabulary, step-by-step Designer and
+27 lessons in all, in two lengths (**Settings → How long is the unit?**):
+
+- **10 classes** (42 minutes each, the default for new classes): Hello, Events, Variables, Conditionals, one first product, Pitch Day. The
+  class-by-class plan is on the **Unit plan** page. Everything else stays open as extra lessons after Pitch Day.
+- **Full course**, about 40 classes: the whole tree. Classes made before the 10-class unit stay on it until you switch them.
+
+Each lesson has objectives, vocabulary, step-by-step Designer and
 Blocks instructions with color-coded block snippets, a bonus challenge, a 4-question
 concept check, and teacher notes. All of it lives in `src/curriculum/`.
 
@@ -31,6 +37,10 @@ concept check, and teacher notes. All of it lives in `src/curriculum/`.
 | Builds | Upload the exported `.aia`. It's checked **in the browser** for the required components and blocks | Review queue: see the check results, write feedback, approve (awards XP) or return for changes |
 | HQ and tree | Your company's headquarters grows a floor for every finished lesson, from a garage to a penthouse, on a street with every other company. The lesson map is one tab away | Counts show how many companies finished each lesson |
 | Markets and Pitch Day | Pick who you build for, get idea cards for that market, diversify later, write a pitch card, then invest play money in other companies | Open and close funding rounds, invest as the lead Shark. Pays company XP and badges, never grades |
+| Feedback | 🤔 Confusing? on every step and quiz question, a lesson rating, 🐞 problem reports | Feedback tab with a report to copy (no names), problem list on My classes |
+| Reviews | A pop-up when a build is approved or sent back, with the scores | Three-row rubric, quick comments, one at a time, or all classes on one page |
+| Paper and projector | Block cards for finished lessons | Slides, worksheet, answer key and checklist for every lesson |
+| Skill Check | The same questions before and after the unit | Growth report. Can be required before anything else |
 | Arcade and shop | Bank play time by finishing lessons, race in two mini games, win and buy App Buddy parts and title cards, save up for an item | Open or close the arcade, give play time |
 | Assignments | "My assignments" with due dates | Plan due dates on a calendar, post to Google Classroom, track missing and late work, send grades |
 
@@ -43,6 +53,11 @@ A lesson is **complete** when **every member** passes the quiz (or the teacher e
 - **Capstones:** idea cards that only use skills the path taught, a plan (max 3 MUST features, roles) the teacher approves, per-day sprint goals with "Done when…" checks, a stuck protocol, and a partner contribution log.
 - **Solo Challenge:** after Launch Day every student builds a small app alone from a written spec, assessed individually. This is the transfer task.
 - **MA DLCS alignment:** see the Standards page (teachers) and `src/curriculum/alignment.ts`.
+
+- **Warm-up and transfer:** a question from an earlier lesson opens each lesson, and one outside App Inventor closes it. Neither is graded.
+- **Tap a word** from the lesson's word cards to see its meaning. **Lesson videos:** paste a Google Drive, YouTube or Vimeo link on a lesson.
+- **Simple mode** for one student (Students tab): bigger words, less to read, fewer quiz choices. Classmates cannot see it.
+- **Student view:** see the class as a pretend student. Nothing is saved.
 
 ### 📺 Class Screen (for the projector)
 From a class page, tap **Class Screen**. It shows the clock, a work timer, today's mission and a question of the day (yours, or one picked from the lesson most teams are on, with Reveal), every company racing toward Launch Day, recent wins, and "Stuck? Ask an expert": teams that already finished the lesson others are on.
@@ -121,6 +136,9 @@ For local development against Firebase, copy `.env.example` to `.env.local` and 
 
 - Lessons: `src/curriculum/lessons-*.ts` (the `Lesson` type is in `src/types.ts`). Follow the writing rules in
   `docs/LESSON_SPEC.md`; `npm run validate` checks every lesson against them.
+- Warm-ups, transfer questions and block cards: `src/curriculum/extras.ts`. Slides, worksheets, keys and checklists are made from the
+  lesson data (`src/lib/materials.ts`), so never write them by hand.
+- The 10-class unit (days, minutes, extra steps, Skill Check questions): `src/curriculum/unit.ts`
 - Markets and market idea cards: `src/game/markets.ts`, `src/game/marketIdeas.ts`
 - Shop items, title cards, badges, arcade settings: `src/game/catalog.ts`
 - Tree layout, prerequisites and branches: `src/curriculum/tree.ts`

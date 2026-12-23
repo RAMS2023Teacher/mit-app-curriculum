@@ -73,7 +73,7 @@ export interface Worksheet {
 
 const meaningOrder = (lesson: Lesson) => shuffled(lesson.vocab.map((_, i) => i), 'sheet-' + lesson.id)
 const sheetQuestions = (lesson: Lesson) => [
-  { label: 'What happens?', q: lesson.quiz[traceQuestion(lesson)] },
+  { label: 'Read the blocks', q: lesson.quiz[traceQuestion(lesson)] },
   ...(warmupFor(lesson) ? [{ label: 'Look back', q: warmupFor(lesson)!.q }] : []),
   ...(lesson.apply ? [{ label: 'Use it somewhere else', q: lesson.apply }] : []),
 ]
